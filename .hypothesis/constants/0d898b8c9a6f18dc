@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\analytics\correlation.py
+# hypothesis_version: 6.151.9
+
+[-1.0, 1e-10, 0.5, 0.7, 1.0, ',', 'Correlation analysis', 'batch', 'batch_count', 'both', 'correlation_analysis', 'data_points', 'drivers_found', 'final_titer_g_l', 'method', 'min_correlation', 'parameter', 'parameters', 'parameters_analyzed', 'pearson', 'quality', 'quality_metric', 'spearman', 'time', 'value']

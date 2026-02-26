@@ -1,0 +1,4 @@
+# file: D:\coo2\src\models\bioprocess.py
+# hypothesis_version: 6.151.9
+
+[100, 'Batch', 'NOW()', 'ProcessData', 'audit_log', 'batch', 'batches', 'batches.batch_id', 'extend_existing', 'pending', 'process_data', 'selectin']

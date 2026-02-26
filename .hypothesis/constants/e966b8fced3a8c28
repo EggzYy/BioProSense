@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\analytics\spc.py
+# hypothesis_version: 6.151.9
+
+[3.0, 'Data cannot be empty', 'critical', 'info', 'warning']

@@ -1,0 +1,4 @@
+# file: D:\coo2\src\core\audit.py
+# hypothesis_version: 6.151.9
+
+[100, 'NOW()', 'audit_log']

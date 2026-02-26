@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\analytics\timeseries_utils.py
+# hypothesis_version: 6.151.9
+
+['cubic', 'drop', 'forward_fill', 'inside', 'interpolate', 'linear', 'nearest', 'time']

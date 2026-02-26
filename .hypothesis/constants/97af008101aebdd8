@@ -1,0 +1,4 @@
+# file: D:\coo2\src\core\auth.py
+# hypothesis_version: 6.151.9
+
+['Bearer', 'WWW-Authenticate', 'admin', 'analyst', 'approver', 'auto', 'bcrypt', 'exp', 'reader', 'refresh', 'roles', 'sub', 'token', 'type']

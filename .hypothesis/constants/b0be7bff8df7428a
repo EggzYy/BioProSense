@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\ingestion\opcua_client.py
+# hypothesis_version: 6.151.9
+
+[1.0, '%', '1e6 cells/mL', 'DO', 'VCD', 'g/L', 'glucose', 'lactate', 'ns=2;s=Bioreactor.DO', 'ns=2;s=Bioreactor.pH', 'pH', 'temperature', 'titer', '°C']

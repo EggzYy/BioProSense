@@ -1,0 +1,4 @@
+# file: D:\coo2\src\api\v1\bioprocess.py
+# hypothesis_version: 6.151.9
+
+[100, 500, '/batches', '/batches/{batch_id}', '/bioprocess', 'bioprocess']

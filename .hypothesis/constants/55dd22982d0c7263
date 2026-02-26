@@ -1,0 +1,4 @@
+# file: D:\coo2\src\core\config.py
+# hypothesis_version: 6.151.9
+
+[1000, 3600, '.env', '/api/v1', 'BioProSense', 'HS256', 'INFO', 'bioprocess-module-1', 'development', 'localhost:9092', 'reports/', 'utf-8']

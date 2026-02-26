@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\analytics\spc.py
+# hypothesis_version: 6.151.9
+
+[1.02, 3.0, 'Center Line', 'Data cannot be empty', 'LCL (3σ)', 'Time', 'UCL (3σ)', 'batch', 'blue', 'center_line', 'control_limits', 'critical', 'dash', 'data_points', 'description', 'green', 'info', 'lcl', 'left', 'lines', 'lines+markers', 'markers', 'orange', 'parameter_name', 'plotly_white', 'red', 'rule_number', 'severity', 'sigma', 'solid', 'spc_chart_generation', 'top', 'ucl', 'v', 'violations', 'violations_count', 'warning', 'x', 'x unified', 'yellow']

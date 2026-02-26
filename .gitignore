@@ -1,0 +1,60 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+
+# Coverage
+htmlcov/
+.coverage
+coverage.xml
+
+# pytest
+.pytest_cache/
+
+# mypy
+.mypy_cache/
+
+# ruff
+.ruff_cache/
+
+# MLflow
+mlruns/
+mlartifacts/
+
+# Model binaries — never commit
+*.pkl
+*.pt
+*.pth
+*.onnx
+*.h5
+
+# Reports output
+reports/
+
+# Docker volumes
+postgres_data/
+mlflow_data/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\ingestion\lims_client.py
+# hypothesis_version: 6.151.9
+
+[500, '/', 'Accept', 'Authorization', 'analysis_timestamp', 'application/json', 'batch_id', 'hplc', 'instrument_id', 'parameter_name', 'result_code', 'result_type', 'sample_id', 'since', 'unit', 'unknown', 'utf-8', 'value']

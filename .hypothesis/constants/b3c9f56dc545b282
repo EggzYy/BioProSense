@@ -1,0 +1,4 @@
+# file: D:\coo2\src\core\database.py
+# hypothesis_version: 6.151.9
+
+['ck', 'development', 'fk', 'ix', 'pk', 'pk_%(table_name)s', 'uq']

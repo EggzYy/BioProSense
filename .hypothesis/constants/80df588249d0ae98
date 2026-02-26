@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\ingestion\kafka_consumer.py
+# hypothesis_version: 6.151.9
+
+[1000, ',', 'all', 'earliest', 'error', 'original', 'rejected_at', 'utf-8']

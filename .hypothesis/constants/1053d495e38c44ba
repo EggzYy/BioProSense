@@ -1,0 +1,4 @@
+# file: D:\coo2\src\schemas\bioprocess.py
+# hypothesis_version: 6.151.9
+
+[0.0, 0.001, 0.7, 1.0, 6.5, 7.5, 20.0, 30.0, 35.0, 38.0, 50.0, 80.0, 100.0, 100, 'CE_SDS_PURITY', 'DO', 'GLUCOSE_NOVA', 'HCP', 'HCP_ELISA', 'IEC_CHARGE', 'LACTATE_NOVA', 'OSMOLALITY', 'PH_OFFLINE', 'PROT_A_HPLC', 'SEC_AGGREGATE', 'SEC_MONOMER', 'VCD', 'VCD_FLOW', 'VIABILITY_FLOW', 'aggregates', 'batch_id', 'batch_ids', 'both', 'candidate_batches', 'center_line', 'charge_variants', 'dtw', 'flow_cytometry', 'from_attributes', 'glucose', 'hplc', 'include_pls', 'interpolation', 'kafka', 'lactate', 'lcl', 'lims', 'manual', 'mass_spec', 'metrics', 'n_components', 'opcua', 'osmolality', 'pH', 'parameter_name', 'parameter_value', 'parameters', 'pearson', 'pending', 'purity', 'quality_criteria', 'reference_batch', 'reference_limits', 'rejected', 'released', 'sigma', 'spearman', 'target_variable', 'temperature', 'titer', 'ucl', 'variables', 'viability']
