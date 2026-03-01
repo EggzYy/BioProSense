@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\analytics\cache_strategy.py
+# hypothesis_version: 6.151.9
+
+[300, 3600, 86400, 'batch_id', 'scores']

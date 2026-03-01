@@ -3,7 +3,7 @@
 Tables: batches, process_data (TimescaleDB hypertable), audit_log.
 """
 
-from sqlalchemy import Column, DateTime, Float, ForeignKey, String, text
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Index, String, text
 from sqlalchemy.orm import relationship
 
 from src.core.database import Base
@@ -44,6 +44,12 @@ class ProcessData(Base):
     checksum = Column(String(64), nullable=True)
 
     batch = relationship("Batch", back_populates="process_data")
+
+    __table_args__ = (
+        Index("idx_pd_batch_time", "batch_id", "time"),
+        Index("idx_pd_param_time", "parameter_name", "time"),
+        Index("idx_pd_batch_param_time", "batch_id", "parameter_name", "time"),
+    )
 
 
 class AuditLog(Base):

@@ -60,3 +60,12 @@ class InvalidParameterError(Exception):
             f"Invalid parameter '{parameter}'. "
             f"Valid parameters: {', '.join(valid_parameters)}"
         )
+
+
+class DatabaseConnectionError(Exception):
+    """Raised when database connection fails after retry attempts."""
+
+    def __init__(self, message: str = "Database connection failed", attempts: int = 0):
+        self.attempts = attempts
+        super().__init__(f"{message} after {attempts} attempts" if attempts else message)
+

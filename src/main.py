@@ -10,6 +10,14 @@ from fastapi.responses import JSONResponse
 
 from src.api.v1.bioprocess import router as bioprocess_router
 from src.core.config import get_settings
+from src.modules.bioprocess.analytics.exceptions import (
+    AlignmentError,
+    BatchNotFoundError,
+    DatabaseConnectionError,
+    DataIntegrityError,
+    InsufficientDataError,
+    InvalidParameterError,
+)
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -47,6 +55,101 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# --- Centralized exception handlers ---
+
+
+@app.exception_handler(BatchNotFoundError)
+async def batch_not_found_handler(request: Request, exc: BatchNotFoundError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_404_NOT_FOUND,
+        content={
+            "success": False,
+            "data": None,
+            "error": str(exc),
+            "error_type": "BatchNotFoundError",
+            "context": {"batch_id": exc.batch_id},
+        },
+    )
+
+
+@app.exception_handler(InsufficientDataError)
+async def insufficient_data_handler(request: Request, exc: InsufficientDataError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={
+            "success": False,
+            "data": None,
+            "error": str(exc),
+            "error_type": "InsufficientDataError",
+            "context": {
+                "operation": exc.operation,
+                "required": exc.required,
+                "available": exc.available,
+            },
+        },
+    )
+
+
+@app.exception_handler(DataIntegrityError)
+async def data_integrity_handler(request: Request, exc: DataIntegrityError) -> JSONResponse:
+    logger.critical("Data integrity violation: %s", exc)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={
+            "success": False,
+            "data": None,
+            "error": "A data integrity violation was detected. The operation has been blocked.",
+            "error_type": "DataIntegrityError",
+        },
+    )
+
+
+@app.exception_handler(AlignmentError)
+async def alignment_error_handler(request: Request, exc: AlignmentError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={
+            "success": False,
+            "data": None,
+            "error": str(exc),
+            "error_type": "AlignmentError",
+            "context": {"batch_ids": exc.batch_ids, "reason": exc.reason},
+        },
+    )
+
+
+@app.exception_handler(InvalidParameterError)
+async def invalid_parameter_handler(request: Request, exc: InvalidParameterError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={
+            "success": False,
+            "data": None,
+            "error": str(exc),
+            "error_type": "InvalidParameterError",
+            "context": {
+                "parameter": exc.parameter,
+                "valid_parameters": exc.valid_parameters,
+            },
+        },
+    )
+
+
+@app.exception_handler(DatabaseConnectionError)
+async def database_connection_handler(request: Request, exc: DatabaseConnectionError) -> JSONResponse:
+    logger.error("Database connection failure: %s", exc)
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={
+            "success": False,
+            "data": None,
+            "error": "Service temporarily unavailable. Please retry later.",
+            "error_type": "DatabaseConnectionError",
+            "context": {"attempts": exc.attempts},
+        },
+    )
 
 
 # --- Global exception handler ---

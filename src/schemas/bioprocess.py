@@ -337,26 +337,13 @@ class SPCChartRequest(BaseModel):
     r"""Request for SPC chart generation with Western Electric rules.
     
     Validates:
-    - batch_id in format [A-Z]{3}-\d{4}-\d{3}
     - parameter_name from allowed parameter vocabulary
     - Optional reference_limits with ucl, lcl, center_line, sigma
     
     Requirements: 9.1, 9.2, 9.7, 9.8
     """
-    batch_id: str
     parameter_name: str
     reference_limits: dict[str, float] | None = None
-    
-    @field_validator('batch_id')
-    @classmethod
-    def validate_batch_id(cls, v):
-        r"""Validate batch_id format: [A-Z]{3}-\d{4}-\d{3}"""
-        if not BATCH_ID_PATTERN.match(v):
-            raise ValueError(
-                f"Invalid batch_id format: {v}. "
-                f"Expected format: ABC-2024-001"
-            )
-        return v
     
     @field_validator('parameter_name')
     @classmethod
@@ -399,28 +386,15 @@ class CorrelationRequest(BaseModel):
     r"""Request for correlation analysis between process parameters.
     
     Validates:
-    - batch_id in format [A-Z]{3}-\d{4}-\d{3}
     - At least 2 parameters from allowed vocabulary
     - method: 'pearson', 'spearman', or 'both'
     - significance_threshold in [0, 1]
     
     Requirements: 9.1, 9.2, 9.7, 9.8
     """
-    batch_id: str
     parameters: list[str] = Field(min_length=2)
     method: Literal['pearson', 'spearman', 'both'] = 'both'
     significance_threshold: float = Field(ge=0.0, le=1.0, default=0.7)
-    
-    @field_validator('batch_id')
-    @classmethod
-    def validate_batch_id(cls, v):
-        r"""Validate batch_id format: [A-Z]{3}-\d{4}-\d{3}"""
-        if not BATCH_ID_PATTERN.match(v):
-            raise ValueError(
-                f"Invalid batch_id format: {v}. "
-                f"Expected format: ABC-2024-001"
-            )
-        return v
     
     @field_validator('parameters')
     @classmethod

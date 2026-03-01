@@ -1,0 +1,4 @@
+# file: D:\coo2\src\core\resilience.py
+# hypothesis_version: 6.151.9
+
+[1.0, 2.0, 4.0, 'F', 'attempts', 'database', 'error', 'operation', 'system']

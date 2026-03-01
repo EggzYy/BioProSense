@@ -1,7 +1,7 @@
 """Unit tests for bioprocess API endpoints."""
 
 import pytest
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi import status
@@ -1273,7 +1273,6 @@ class TestSPCChartEndpoint:
         # Arrange
         batch_id = "BIO-2024-001"
         request_data = {
-            "batch_id": batch_id,
             "parameter_name": "pH",
             "reference_limits": None
         }
@@ -1315,110 +1314,35 @@ class TestSPCChartEndpoint:
             batch_id=batch_id
         )
         
-        # Mock SPCChartGenerator.generate_chart
-        with patch("src.api.v1.bioprocess.SPCChartGenerator") as mock_spc_class:
+        # Mock SPCChartGenerator.generate_chart - patch where it's imported FROM
+        with patch("src.modules.bioprocess.analytics.spc.SPCChartGenerator") as mock_spc_class:
             mock_spc = MagicMock()
             mock_spc.generate_chart.return_value = mock_result
             mock_spc_class.return_value = mock_spc
             
-            # Mock database query to return batch exists
-            with patch("src.api.v1.bioprocess.get_db") as mock_get_db:
+            # Mock database session using FastAPI dependency override
+            async def mock_get_db():
                 mock_db = AsyncMock()
                 
-                # Mock batch exists query
-                mock_batch_result = MagicMock()
-                mock_batch_result.fetchone.return_value = (batch_id,)
+                async def mock_execute(query, params=None):
+                    mock_result_obj = MagicMock()
+                    if "SELECT batch_id FROM batches" in str(query):
+                        mock_result_obj.fetchone.return_value = (batch_id,)
+                    else:  # process_data query
+                        mock_result_obj.fetchall.return_value = [
+                            (datetime(2024, 1, 1, 0, 0, 0) + timedelta(hours=i), 7.0 + (i % 3) * 0.1)
+                            for i in range(50)
+                        ]
+                    return mock_result_obj
                 
-                # Mock process data query
-                mock_data_result = MagicMock()
-                mock_data_result.fetchall.return_value = [
-                    (datetime(2024, 1, 1, i, 0, 0), 7.0 + (i % 3) * 0.1)
-                    for i in range(50)
-                ]
-                
-                mock_db.execute.side_effect = [mock_batch_result, mock_data_result]
-                mock_get_db.return_value.__aenter__.return_value = mock_db
-                
-                # Act
-                async with AsyncClient(app=app, base_url="http://test") as client:
-                    response = awa
-
-
-class TestSPCChartEndpoint:
-    """Test suite for POST /api/v1/bioprocess/batches/{batch_id}/spc endpoint."""
-
-    @pytest.mark.asyncio
-    async def test_generate_spc_chart_success(self, auth_headers):
-        """Test successful SPC chart generation with valid inputs."""
-        # Arrange
-        batch_id = "BIO-2024-001"
-        request_data = {
-            "batch_id": batch_id,
-            "parameter_name": "pH",
-            "reference_limits": None
-        }
-        
-        # Mock SPCChartResult
-        from src.modules.bioprocess.analytics.spc import (
-            SPCChartResult,
-            ControlLimits,
-            SPCViolation
-        )
-        import plotly.graph_objects as go
-        
-        mock_figure = go.Figure()
-        mock_figure.add_trace(go.Scatter(x=[1, 2, 3], y=[7.0, 7.1, 6.9]))
-        
-        mock_control_limits = ControlLimits(
-            ucl=7.3,
-            lcl=6.7,
-            center_line=7.0,
-            sigma=0.1
-        )
-        
-        mock_violations = [
-            SPCViolation(
-                rule_number=1,
-                rule_description="One point beyond 3σ from center line",
-                violation_indices=[15],
-                timestamps=["2024-01-01T10:00:00"],
-                severity="critical"
-            )
-        ]
-        
-        mock_result = SPCChartResult(
-            figure=mock_figure,
-            control_limits=mock_control_limits,
-            violations=mock_violations,
-            data_points=50,
-            parameter_name="pH",
-            batch_id=batch_id
-        )
-        
-        # Mock SPCChartGenerator.generate_chart
-        with patch("src.api.v1.bioprocess.SPCChartGenerator") as mock_spc_class:
-            mock_spc = MagicMock()
-            mock_spc.generate_chart.return_value = mock_result
-            mock_spc_class.return_value = mock_spc
+                mock_db.execute = mock_execute
+                yield mock_db
             
-            # Mock database query to return batch exists
-            with patch("src.api.v1.bioprocess.get_db") as mock_get_db:
-                mock_db = AsyncMock()
-                
-                # Mock batch exists query
-                mock_batch_result = MagicMock()
-                mock_batch_result.fetchone.return_value = (batch_id,)
-                
-                # Mock process data query
-                mock_data_result = MagicMock()
-                mock_data_result.fetchall.return_value = [
-                    (datetime(2024, 1, 1, i, 0, 0), 7.0 + (i % 3) * 0.1)
-                    for i in range(50)
-                ]
-                
-                mock_db.execute.side_effect = [mock_batch_result, mock_data_result]
-                mock_get_db.return_value.__aenter__.return_value = mock_db
-                
+            # Override the dependency
+            from src.api.v1.bioprocess import get_db
+            app.dependency_overrides[get_db] = mock_get_db
+            
+            try:
                 # Act
                 async with AsyncClient(app=app, base_url="http://test") as client:
                     response = await client.post(
@@ -1443,6 +1367,9 @@ class TestSPCChartEndpoint:
                 assert len(data["data"]["violations"]) == 1
                 assert data["data"]["violations"][0]["rule_number"] == 1
                 assert data["data"]["violations"][0]["severity"] == "critical"
+            finally:
+                # Clean up dependency override
+                app.dependency_overrides.clear()
 
     @pytest.mark.asyncio
     async def test_generate_spc_chart_batch_not_found(self, auth_headers):
@@ -1450,22 +1377,28 @@ class TestSPCChartEndpoint:
         # Arrange
         batch_id = "BIO-9999-999"
         request_data = {
-            "batch_id": batch_id,
             "parameter_name": "pH",
             "reference_limits": None
         }
         
-        # Mock database query to return batch not found
-        with patch("src.api.v1.bioprocess.get_db") as mock_get_db:
+        # Mock database session using FastAPI dependency override
+        async def mock_get_db():
             mock_db = AsyncMock()
             
-            # Mock batch exists query - return None
-            mock_batch_result = MagicMock()
-            mock_batch_result.fetchone.return_value = None
+            async def mock_execute(query, params=None):
+                mock_result_obj = MagicMock()
+                # Batch not found - return None
+                mock_result_obj.fetchone.return_value = None
+                return mock_result_obj
             
-            mock_db.execute.return_value = mock_batch_result
-            mock_get_db.return_value.__aenter__.return_value = mock_db
-            
+            mock_db.execute = mock_execute
+            yield mock_db
+        
+        # Override the dependency
+        from src.api.v1.bioprocess import get_db
+        app.dependency_overrides[get_db] = mock_get_db
+        
+        try:
             # Act
             async with AsyncClient(app=app, base_url="http://test") as client:
                 response = await client.post(
@@ -1477,6 +1410,9 @@ class TestSPCChartEndpoint:
             # Assert
             assert response.status_code == status.HTTP_404_NOT_FOUND
             assert batch_id in response.json()["detail"]
+        finally:
+            # Clean up dependency override
+            app.dependency_overrides.clear()
 
     @pytest.mark.asyncio
     async def test_generate_spc_chart_insufficient_data(self, auth_headers):
@@ -1484,29 +1420,33 @@ class TestSPCChartEndpoint:
         # Arrange
         batch_id = "BIO-2024-001"
         request_data = {
-            "batch_id": batch_id,
             "parameter_name": "pH",
             "reference_limits": None
         }
         
-        # Mock database query to return insufficient data
-        with patch("src.api.v1.bioprocess.get_db") as mock_get_db:
+        # Mock database session using FastAPI dependency override
+        async def mock_get_db():
             mock_db = AsyncMock()
             
-            # Mock batch exists query
-            mock_batch_result = MagicMock()
-            mock_batch_result.fetchone.return_value = (batch_id,)
+            async def mock_execute(query, params=None):
+                mock_result_obj = MagicMock()
+                if "SELECT batch_id FROM batches" in str(query):
+                    mock_result_obj.fetchone.return_value = (batch_id,)
+                else:  # process_data query - only 10 data points
+                    mock_result_obj.fetchall.return_value = [
+                        (datetime(2024, 1, 1, 0, 0, 0) + timedelta(hours=i), 7.0)
+                        for i in range(10)
+                    ]
+                return mock_result_obj
             
-            # Mock process data query - only 10 data points
-            mock_data_result = MagicMock()
-            mock_data_result.fetchall.return_value = [
-                (datetime(2024, 1, 1, i, 0, 0), 7.0)
-                for i in range(10)
-            ]
-            
-            mock_db.execute.side_effect = [mock_batch_result, mock_data_result]
-            mock_get_db.return_value.__aenter__.return_value = mock_db
-            
+            mock_db.execute = mock_execute
+            yield mock_db
+        
+        # Override the dependency
+        from src.api.v1.bioprocess import get_db
+        app.dependency_overrides[get_db] = mock_get_db
+        
+        try:
             # Act
             async with AsyncClient(app=app, base_url="http://test") as client:
                 response = await client.post(
@@ -1518,6 +1458,9 @@ class TestSPCChartEndpoint:
             # Assert
             assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
             assert "20 data points" in response.json()["detail"]
+        finally:
+            # Clean up dependency override
+            app.dependency_overrides.clear()
 
     @pytest.mark.asyncio
     async def test_generate_spc_chart_unauthorized(self):
@@ -1525,7 +1468,6 @@ class TestSPCChartEndpoint:
         # Arrange
         batch_id = "BIO-2024-001"
         request_data = {
-            "batch_id": batch_id,
             "parameter_name": "pH",
             "reference_limits": None
         }
@@ -1546,7 +1488,6 @@ class TestSPCChartEndpoint:
         # Arrange
         batch_id = "BIO-2024-001"
         request_data = {
-            "batch_id": batch_id,
             "parameter_name": "pH",
             "reference_limits": {
                 "ucl": 7.5,
@@ -1584,29 +1525,34 @@ class TestSPCChartEndpoint:
         )
         
         # Mock SPCChartGenerator.generate_chart
-        with patch("src.api.v1.bioprocess.SPCChartGenerator") as mock_spc_class:
+        with patch("src.modules.bioprocess.analytics.spc.SPCChartGenerator") as mock_spc_class:
             mock_spc = MagicMock()
             mock_spc.generate_chart.return_value = mock_result
             mock_spc_class.return_value = mock_spc
             
-            # Mock database query
-            with patch("src.api.v1.bioprocess.get_db") as mock_get_db:
+            # Mock database session using FastAPI dependency override
+            async def mock_get_db():
                 mock_db = AsyncMock()
                 
-                # Mock batch exists query
-                mock_batch_result = MagicMock()
-                mock_batch_result.fetchone.return_value = (batch_id,)
+                async def mock_execute(query, params=None):
+                    mock_result_obj = MagicMock()
+                    if "SELECT batch_id FROM batches" in str(query):
+                        mock_result_obj.fetchone.return_value = (batch_id,)
+                    else:  # process_data query
+                        mock_result_obj.fetchall.return_value = [
+                            (datetime(2024, 1, 1, 0, 0, 0) + timedelta(hours=i), 7.0 + (i % 3) * 0.1)
+                            for i in range(50)
+                        ]
+                    return mock_result_obj
                 
-                # Mock process data query
-                mock_data_result = MagicMock()
-                mock_data_result.fetchall.return_value = [
-                    (datetime(2024, 1, 1, i, 0, 0), 7.0 + (i % 3) * 0.1)
-                    for i in range(50)
-                ]
-                
-                mock_db.execute.side_effect = [mock_batch_result, mock_data_result]
-                mock_get_db.return_value.__aenter__.return_value = mock_db
-                
+                mock_db.execute = mock_execute
+                yield mock_db
+            
+            # Override the dependency
+            from src.api.v1.bioprocess import get_db
+            app.dependency_overrides[get_db] = mock_get_db
+            
+            try:
                 # Act
                 async with AsyncClient(app=app, base_url="http://test") as client:
                     response = await client.post(
@@ -1623,3 +1569,395 @@ class TestSPCChartEndpoint:
                 assert data["data"]["control_limits"]["lcl"] == 6.5
                 assert data["data"]["control_limits"]["center_line"] == 7.0
                 assert len(data["data"]["violations"]) == 0
+            finally:
+                # Clean up dependency override
+                app.dependency_overrides.clear()
+
+
+
+class TestCorrelationAnalysisEndpoint:
+    """Test suite for POST /api/v1/bioprocess/batches/{batch_id}/correlation endpoint."""
+
+    @pytest.mark.asyncio
+    async def test_compute_correlation_analysis_success(self, auth_headers):
+        """Test successful correlation analysis with valid inputs."""
+        # Arrange
+        batch_id = "BIO-2024-001"
+        request_data = {
+            "batch_id": batch_id,
+            "parameters": ["pH", "DO", "temperature", "glucose"],
+            "method": "both",
+            "significance_threshold": 0.7
+        }
+        
+        # Mock CorrelationResult
+        from src.modules.bioprocess.analytics.correlation import CorrelationResult
+        import pandas as pd
+        
+        # Create mock correlation matrices
+        pearson_matrix = pd.DataFrame(
+            [[1.0, 0.85, -0.62, 0.45],
+             [0.85, 1.0, -0.55, 0.38],
+             [-0.62, -0.55, 1.0, -0.72],
+             [0.45, 0.38, -0.72, 1.0]],
+            index=["pH", "DO", "temperature", "glucose"],
+            columns=["pH", "DO", "temperature", "glucose"]
+        )
+        
+        spearman_matrix = pd.DataFrame(
+            [[1.0, 0.82, -0.65, 0.48],
+             [0.82, 1.0, -0.58, 0.41],
+             [-0.65, -0.58, 1.0, -0.75],
+             [0.48, 0.41, -0.75, 1.0]],
+            index=["pH", "DO", "temperature", "glucose"],
+            columns=["pH", "DO", "temperature", "glucose"]
+        )
+        
+        mock_result = CorrelationResult(
+            pearson_matrix=pearson_matrix,
+            spearman_matrix=spearman_matrix,
+            significant_correlations=[
+                ("pH", "DO", 0.85),
+                ("temperature", "glucose", -0.72),
+                ("temperature", "DO", -0.55)
+            ],
+            quality_correlations={},
+            timestamp=datetime.utcnow().isoformat()
+        )
+        
+        # Mock CorrelationAnalyzer.compute_correlation_matrix
+        with patch("src.modules.bioprocess.analytics.correlation.CorrelationAnalyzer") as mock_analyzer_class:
+            mock_analyzer = AsyncMock()
+            mock_analyzer.compute_correlation_matrix.return_value = mock_result
+            mock_analyzer_class.return_value = mock_analyzer
+            
+            # Act
+            async with AsyncClient(app=app, base_url="http://test") as client:
+                response = await client.post(
+                    f"/api/v1/bioprocess/batches/{batch_id}/correlation",
+                    json=request_data,
+                    headers=auth_headers
+                )
+            
+            # Assert
+            assert response.status_code == status.HTTP_200_OK
+            data = response.json()
+            assert data["success"] is True
+            assert "pearson_matrix" in data["data"]
+            assert "spearman_matrix" in data["data"]
+            assert "significant_correlations" in data["data"]
+            assert len(data["data"]["significant_correlations"]) == 3
+            assert data["data"]["significant_correlations"][0] == ["pH", "DO", 0.85]
+            
+            # Verify analyzer was called with correct parameters
+            mock_analyzer.compute_correlation_matrix.assert_called_once()
+            call_kwargs = mock_analyzer.compute_correlation_matrix.call_args.kwargs
+            assert call_kwargs["batch_id"] == batch_id
+            assert call_kwargs["parameters"] == request_data["parameters"]
+            assert call_kwargs["method"] == request_data["method"]
+            assert call_kwargs["significance_threshold"] == request_data["significance_threshold"]
+
+    @pytest.mark.asyncio
+    async def test_compute_correlation_analysis_pearson_only(self, auth_headers):
+        """Test correlation analysis with Pearson method only."""
+        # Arrange
+        batch_id = "BIO-2024-001"
+        request_data = {
+            "batch_id": batch_id,
+            "parameters": ["pH", "DO", "temperature"],
+            "method": "pearson",
+            "significance_threshold": 0.6
+        }
+        
+        # Mock CorrelationResult with only Pearson matrix
+        from src.modules.bioprocess.analytics.correlation import CorrelationResult
+        import pandas as pd
+        
+        pearson_matrix = pd.DataFrame(
+            [[1.0, 0.75, -0.68],
+             [0.75, 1.0, -0.52],
+             [-0.68, -0.52, 1.0]],
+            index=["pH", "DO", "temperature"],
+            columns=["pH", "DO", "temperature"]
+        )
+        
+        mock_result = CorrelationResult(
+            pearson_matrix=pearson_matrix,
+            spearman_matrix=pd.DataFrame(),  # Empty for pearson-only
+            significant_correlations=[
+                ("pH", "DO", 0.75),
+                ("pH", "temperature", -0.68)
+            ],
+            quality_correlations={},
+            timestamp=datetime.utcnow().isoformat()
+        )
+        
+        # Mock CorrelationAnalyzer.compute_correlation_matrix
+        with patch("src.modules.bioprocess.analytics.correlation.CorrelationAnalyzer") as mock_analyzer_class:
+            mock_analyzer = AsyncMock()
+            mock_analyzer.compute_correlation_matrix.return_value = mock_result
+            mock_analyzer_class.return_value = mock_analyzer
+            
+            # Act
+            async with AsyncClient(app=app, base_url="http://test") as client:
+                response = await client.post(
+                    f"/api/v1/bioprocess/batches/{batch_id}/correlation",
+                    json=request_data,
+                    headers=auth_headers
+                )
+            
+            # Assert
+            assert response.status_code == status.HTTP_200_OK
+            data = response.json()
+            assert data["success"] is True
+            assert data["data"]["pearson_matrix"] != {}
+            assert data["data"]["spearman_matrix"] == {}
+            assert len(data["data"]["significant_correlations"]) == 2
+
+    @pytest.mark.asyncio
+    async def test_compute_correlation_analysis_spearman_only(self, auth_headers):
+        """Test correlation analysis with Spearman method only."""
+        # Arrange
+        batch_id = "BIO-2024-001"
+        request_data = {
+            "batch_id": batch_id,
+            "parameters": ["pH", "DO"],
+            "method": "spearman",
+            "significance_threshold": 0.8
+        }
+        
+        # Mock CorrelationResult with only Spearman matrix
+        from src.modules.bioprocess.analytics.correlation import CorrelationResult
+        import pandas as pd
+        
+        spearman_matrix = pd.DataFrame(
+            [[1.0, 0.88],
+             [0.88, 1.0]],
+            index=["pH", "DO"],
+            columns=["pH", "DO"]
+        )
+        
+        mock_result = CorrelationResult(
+            pearson_matrix=pd.DataFrame(),  # Empty for spearman-only
+            spearman_matrix=spearman_matrix,
+            significant_correlations=[
+                ("pH", "DO", 0.88)
+            ],
+            quality_correlations={},
+            timestamp=datetime.utcnow().isoformat()
+        )
+        
+        # Mock CorrelationAnalyzer.compute_correlation_matrix
+        with patch("src.modules.bioprocess.analytics.correlation.CorrelationAnalyzer") as mock_analyzer_class:
+            mock_analyzer = AsyncMock()
+            mock_analyzer.compute_correlation_matrix.return_value = mock_result
+            mock_analyzer_class.return_value = mock_analyzer
+            
+            # Act
+            async with AsyncClient(app=app, base_url="http://test") as client:
+                response = await client.post(
+                    f"/api/v1/bioprocess/batches/{batch_id}/correlation",
+                    json=request_data,
+                    headers=auth_headers
+                )
+            
+            # Assert
+            assert response.status_code == status.HTTP_200_OK
+            data = response.json()
+            assert data["success"] is True
+            assert data["data"]["pearson_matrix"] == {}
+            assert data["data"]["spearman_matrix"] != {}
+            assert len(data["data"]["significant_correlations"]) == 1
+
+    @pytest.mark.asyncio
+    async def test_compute_correlation_analysis_batch_not_found(self, auth_headers):
+        """Test correlation analysis with non-existent batch ID."""
+        # Arrange
+        batch_id = "BIO-9999-999"
+        request_data = {
+            "batch_id": batch_id,
+            "parameters": ["pH", "DO"],
+            "method": "both",
+            "significance_threshold": 0.7
+        }
+        
+        # Mock CorrelationAnalyzer to raise BatchNotFoundError
+        with patch("src.modules.bioprocess.analytics.correlation.CorrelationAnalyzer") as mock_analyzer_class:
+            mock_analyzer = AsyncMock()
+            mock_analyzer.compute_correlation_matrix.side_effect = BatchNotFoundError(batch_id)
+            mock_analyzer_class.return_value = mock_analyzer
+            
+            # Act
+            async with AsyncClient(app=app, base_url="http://test") as client:
+                response = await client.post(
+                    f"/api/v1/bioprocess/batches/{batch_id}/correlation",
+                    json=request_data,
+                    headers=auth_headers
+                )
+            
+            # Assert
+            assert response.status_code == status.HTTP_404_NOT_FOUND
+            assert batch_id in response.json()["detail"]
+
+    @pytest.mark.asyncio
+    async def test_compute_correlation_analysis_insufficient_data(self, auth_headers):
+        """Test correlation analysis with insufficient data points (< 30)."""
+        # Arrange
+        batch_id = "BIO-2024-001"
+        request_data = {
+            "batch_id": batch_id,
+            "parameters": ["pH", "DO", "temperature"],
+            "method": "both",
+            "significance_threshold": 0.7
+        }
+        
+        # Mock CorrelationAnalyzer to raise InsufficientDataError
+        with patch("src.modules.bioprocess.analytics.correlation.CorrelationAnalyzer") as mock_analyzer_class:
+            mock_analyzer = AsyncMock()
+            mock_analyzer.compute_correlation_matrix.side_effect = InsufficientDataError(
+                operation="Correlation analysis",
+                required=30,
+                available=15
+            )
+            mock_analyzer_class.return_value = mock_analyzer
+            
+            # Act
+            async with AsyncClient(app=app, base_url="http://test") as client:
+                response = await client.post(
+                    f"/api/v1/bioprocess/batches/{batch_id}/correlation",
+                    json=request_data,
+                    headers=auth_headers
+                )
+            
+            # Assert
+            assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+            assert "30 data points" in response.json()["detail"]
+
+    @pytest.mark.asyncio
+    async def test_compute_correlation_analysis_invalid_parameters(self, auth_headers):
+        """Test correlation analysis with fewer than 2 parameters."""
+        # Arrange
+        batch_id = "BIO-2024-001"
+        request_data = {
+            "batch_id": batch_id,
+            "parameters": ["pH"],  # Only 1 parameter, need at least 2
+            "method": "both",
+            "significance_threshold": 0.7
+        }
+        
+        # Act - Pydantic validation should catch this
+        async with AsyncClient(app=app, base_url="http://test") as client:
+            response = await client.post(
+                f"/api/v1/bioprocess/batches/{batch_id}/correlation",
+                json=request_data,
+                headers=auth_headers
+            )
+        
+        # Assert
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+
+    @pytest.mark.asyncio
+    async def test_compute_correlation_analysis_invalid_threshold(self, auth_headers):
+        """Test correlation analysis with invalid significance threshold."""
+        # Arrange
+        batch_id = "BIO-2024-001"
+        request_data = {
+            "batch_id": batch_id,
+            "parameters": ["pH", "DO"],
+            "method": "both",
+            "significance_threshold": 1.5  # Invalid, must be in [0, 1]
+        }
+        
+        # Act - Pydantic validation should catch this
+        async with AsyncClient(app=app, base_url="http://test") as client:
+            response = await client.post(
+                f"/api/v1/bioprocess/batches/{batch_id}/correlation",
+                json=request_data,
+                headers=auth_headers
+            )
+        
+        # Assert
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+
+    @pytest.mark.asyncio
+    async def test_compute_correlation_analysis_unauthorized(self):
+        """Test correlation analysis without authentication."""
+        # Arrange
+        batch_id = "BIO-2024-001"
+        request_data = {
+            "batch_id": batch_id,
+            "parameters": ["pH", "DO"],
+            "method": "both",
+            "significance_threshold": 0.7
+        }
+        
+        # Act - no auth headers
+        async with AsyncClient(app=app, base_url="http://test") as client:
+            response = await client.post(
+                f"/api/v1/bioprocess/batches/{batch_id}/correlation",
+                json=request_data
+            )
+        
+        # Assert
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    @pytest.mark.asyncio
+    async def test_compute_correlation_analysis_no_significant_correlations(self, auth_headers):
+        """Test correlation analysis when no correlations exceed threshold."""
+        # Arrange
+        batch_id = "BIO-2024-001"
+        request_data = {
+            "parameters": ["pH", "DO", "temperature"],
+            "method": "both",
+            "significance_threshold": 0.95  # Very high threshold
+        }
+        
+        # Mock CorrelationResult with no significant correlations
+        from src.modules.bioprocess.analytics.correlation import CorrelationResult
+        import pandas as pd
+        
+        pearson_matrix = pd.DataFrame(
+            [[1.0, 0.25, -0.18],
+             [0.25, 1.0, -0.12],
+             [-0.18, -0.12, 1.0]],
+            index=["pH", "DO", "temperature"],
+            columns=["pH", "DO", "temperature"]
+        )
+        
+        spearman_matrix = pd.DataFrame(
+            [[1.0, 0.22, -0.15],
+             [0.22, 1.0, -0.10],
+             [-0.15, -0.10, 1.0]],
+            index=["pH", "DO", "temperature"],
+            columns=["pH", "DO", "temperature"]
+        )
+        
+        mock_result = CorrelationResult(
+            pearson_matrix=pearson_matrix,
+            spearman_matrix=spearman_matrix,
+            significant_correlations=[],  # No significant correlations
+            quality_correlations={},
+            timestamp=datetime.utcnow().isoformat()
+        )
+        
+        # Mock CorrelationAnalyzer.compute_correlation_matrix
+        with patch("src.modules.bioprocess.analytics.correlation.CorrelationAnalyzer") as mock_analyzer_class:
+            mock_analyzer = AsyncMock()
+            mock_analyzer.compute_correlation_matrix.return_value = mock_result
+            mock_analyzer_class.return_value = mock_analyzer
+            
+            # Act
+            async with AsyncClient(app=app, base_url="http://test") as client:
+                response = await client.post(
+                    f"/api/v1/bioprocess/batches/{batch_id}/correlation",
+                    json=request_data,
+                    headers=auth_headers
+                )
+            
+            # Assert
+            assert response.status_code == status.HTTP_200_OK
+            data = response.json()
+            assert data["success"] is True
+            assert len(data["data"]["significant_correlations"]) == 0
+            assert data["data"]["pearson_matrix"] != {}
+            assert data["data"]["spearman_matrix"] != {}

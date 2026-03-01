@@ -140,57 +140,57 @@
 
 ### BatchAnalyzer Class
 
-- [ ] **M1.2.1** `BatchAnalyzer.compare_batches(batch_ids, metrics, reference_batch)`
+- [x] **M1.2.1** `BatchAnalyzer.compare_batches(batch_ids, metrics, reference_batch)`
   - Queries `process_data` for specified batches + metrics
   - Aligns time-series (DTW or linear interpolation)
   - Returns stacked DataFrame with one column per batch per metric
   - File: `src/modules/bioprocess/analytics/batch_analyzer.py`
   - **Acceptance:** Handles missing time points; works for 2–20 batches
 
-- [ ] **M1.2.2** `BatchAnalyzer.identify_golden_batch(candidate_batches, quality_criteria)`
+- [x] **M1.2.2** `BatchAnalyzer.identify_golden_batch(candidate_batches, quality_criteria)`
   - Scores each candidate by weighted combination of: final titer, viability, impurity levels, process stability
   - Returns batch_id with highest score
   - **Acceptance:** Deterministic; scores documented in audit log
 
-- [ ] **M1.2.3** `BatchAnalyzer.multivariate_analysis(batch_id, variables)`
+- [x] **M1.2.3** `BatchAnalyzer.multivariate_analysis(batch_id, variables)`
   - PCA: explained variance, scores, loadings (scikit-learn `PCA`)
   - PLS: latent variable model (scikit-learn `PLSRegression`)
   - Returns `Dict` with PCA scores, loadings, explained_variance; PLS coefficients
   - **Acceptance:** Reproducible with fixed random state; results JSON-serializable
 
-- [ ] **M1.2.4** `BatchAnalyzer.calculate_deviation_score(batch_id, reference)`
+- [x] **M1.2.4** `BatchAnalyzer.calculate_deviation_score(batch_id, reference)`
   - Euclidean distance in multivariate process space vs. reference
   - Normalized 0–100 scale
   - Returns float + breakdown by parameter
   - **Acceptance:** Score < 10 for batches within ±2σ of reference
 
-- [ ] **M1.2.5** `BatchAnalyzer.multivariate_batch_evolution(batch_id)`
+- [x] **M1.2.5** `BatchAnalyzer.multivariate_batch_evolution(batch_id)`
   - Tracks PCA scores over time through the batch lifecycle
   - Detects trajectory deviations from golden batch evolution
   - Returns `MVAResults` dataclass
 
 ### Supporting Utilities
 
-- [ ] **M1.2.6** SPC chart generator (Western Electric rules)
+- [x] **M1.2.6** SPC chart generator (Western Electric rules)
   - Computes control limits (UCL, LCL) for each parameter
   - Applies all 8 Western Electric violation rules
   - Returns Plotly figure + list of violations with timestamps
   - File: `src/modules/bioprocess/analytics/spc.py`
   - **Acceptance:** All 8 rules implemented; violations flagged correctly on test data
 
-- [ ] **M1.2.7** Time-series alignment and normalization utilities
+- [x] **M1.2.7** Time-series alignment and normalization utilities
   - DTW alignment for variable-length batch comparisons
   - Min-max and z-score normalization helpers
   - File: `src/modules/bioprocess/analytics/timeseries_utils.py`
 
-- [ ] **M1.2.8** Correlation matrix and root cause analysis helpers
+- [x] **M1.2.8** Correlation matrix and root cause analysis helpers
   - Pearson + Spearman correlation between parameters
   - Highlights parameters with |r| > 0.7 relative to quality outcomes
   - File: `src/modules/bioprocess/analytics/correlation.py`
 
 ### Tests
 
-- [ ] **M1.2.9** Unit tests for analytics engine
+- [x] **M1.2.9** Unit tests for analytics engine
   - Synthetic batch data fixtures in `tests/conftest.py`
   - Test: `compare_batches` alignment correctness
   - Test: `identify_golden_batch` ranking order

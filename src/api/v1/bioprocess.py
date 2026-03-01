@@ -14,11 +14,15 @@ from src.modules.bioprocess.analytics.batch_analyzer import BatchAnalyzer
 from src.modules.bioprocess.analytics.exceptions import (
     AlignmentError,
     BatchNotFoundError,
+    DatabaseConnectionError,
+    DataIntegrityError,
     InsufficientDataError,
+    InvalidParameterError,
 )
 from src.schemas.bioprocess import (
     ApiResponse,
     BatchComparisonRequest,
+    CorrelationRequest,
     DeviationScoreRequest,
     GoldenBatchRequest,
     MVARequest,
@@ -139,10 +143,20 @@ async def compare_batches(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),
         )
-    except (ValueError, AlignmentError, InsufficientDataError) as e:
+    except (ValueError, AlignmentError, InsufficientDataError, InvalidParameterError) as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(e),
+        )
+    except DataIntegrityError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="A data integrity violation was detected. The operation has been blocked.",
+        )
+    except DatabaseConnectionError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Service temporarily unavailable. Please retry later.",
         )
     except Exception as e:
         # Log unexpected errors but don't expose internal details
@@ -225,10 +239,20 @@ async def identify_golden_batch(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),
         )
-    except ValueError as e:
+    except (ValueError, InvalidParameterError) as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(e),
+        )
+    except DataIntegrityError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="A data integrity violation was detected. The operation has been blocked.",
+        )
+    except DatabaseConnectionError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Service temporarily unavailable. Please retry later.",
         )
     except Exception as e:
         # Log unexpected errors but don't expose internal details
@@ -310,10 +334,20 @@ async def multivariate_analysis(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),
         )
-    except (ValueError, InsufficientDataError) as e:
+    except (ValueError, InsufficientDataError, InvalidParameterError) as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(e),
+        )
+    except DataIntegrityError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="A data integrity violation was detected. The operation has been blocked.",
+        )
+    except DatabaseConnectionError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Service temporarily unavailable. Please retry later.",
         )
     except Exception as e:
         # Log unexpected errors but don't expose internal details
@@ -391,10 +425,20 @@ async def calculate_deviation_score(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),
         )
-    except (ValueError, AlignmentError, InsufficientDataError) as e:
+    except (ValueError, AlignmentError, InsufficientDataError, InvalidParameterError) as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(e),
+        )
+    except DataIntegrityError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="A data integrity violation was detected. The operation has been blocked.",
+        )
+    except DatabaseConnectionError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Service temporarily unavailable. Please retry later.",
         )
     except Exception as e:
         # Log unexpected errors but don't expose internal details
@@ -459,7 +503,7 @@ async def generate_spc_chart(
 
         # Query process data for the specified parameter
         from sqlalchemy import select, text
-        from src.models.bioprocess import ProcessDataPoint
+        from src.models.bioprocess import ProcessData
 
         # First check if batch exists
         batch_query = text("SELECT batch_id FROM batches WHERE batch_id = :batch_id")
@@ -558,15 +602,123 @@ async def generate_spc_chart(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),
         )
-    except (ValueError, InsufficientDataError) as e:
+    except (ValueError, InsufficientDataError, InvalidParameterError) as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(e),
+        )
+    except DataIntegrityError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="A data integrity violation was detected. The operation has been blocked.",
+        )
+    except DatabaseConnectionError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Service temporarily unavailable. Please retry later.",
         )
     except Exception as e:
         # Log unexpected errors but don't expose internal details
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An unexpected error occurred during SPC chart generation",
+        )
+
+
+
+@router.post("/batches/{batch_id}/correlation", response_model=ApiResponse)
+async def compute_correlation_analysis(
+    batch_id: str,
+    request: CorrelationRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    http_request: Request = None,
+) -> ApiResponse:
+    """Compute correlation matrix between process parameters for root cause analysis.
+
+    Calculates Pearson and/or Spearman correlation coefficients between specified
+    process parameters to identify relationships and potential root causes of quality
+    issues. Returns correlation matrices and significant correlations exceeding the
+    threshold.
+
+    Requires authentication.
+
+    Args:
+        batch_id: Batch identifier from URL path
+        request: CorrelationRequest with parameters, method, significance_threshold
+        db: Database session dependency
+        current_user: Authenticated user from JWT token
+        http_request: FastAPI request object for IP address extraction
+
+    Returns:
+        ApiResponse with CorrelationResult containing:
+        - pearson_matrix: Pearson correlation matrix (if method='pearson' or 'both')
+        - spearman_matrix: Spearman correlation matrix (if method='spearman' or 'both')
+        - significant_correlations: List of (param1, param2, correlation) tuples
+        - quality_correlations: Empty dict (populated by identify_quality_drivers)
+        - timestamp: ISO 8601 timestamp
+
+    Raises:
+        HTTPException 404: If batch_id does not exist
+        HTTPException 422: If insufficient data points (< 30) or validation fails
+        HTTPException 500: If unexpected error occurs
+
+    Requirements: 6.1-6.10
+    """
+    try:
+        # Import CorrelationAnalyzer
+        from src.modules.bioprocess.analytics.correlation import CorrelationAnalyzer
+
+        # Initialize correlation analyzer with user_id for audit logging
+        analyzer = CorrelationAnalyzer(db, user_id=current_user.username)
+
+        # Compute correlation matrix
+        result = await analyzer.compute_correlation_matrix(
+            batch_id=batch_id,
+            parameters=request.parameters,
+            method=request.method,
+            significance_threshold=request.significance_threshold,
+        )
+
+        # Convert pandas DataFrames to JSON-serializable format
+        response_data = {
+            "pearson_matrix": result.pearson_matrix.to_dict() if not result.pearson_matrix.empty else {},
+            "spearman_matrix": result.spearman_matrix.to_dict() if not result.spearman_matrix.empty else {},
+            "significant_correlations": result.significant_correlations,
+            "quality_correlations": result.quality_correlations,
+            "timestamp": result.timestamp,
+        }
+
+        return ApiResponse(
+            success=True,
+            data=response_data,
+            meta=None,
+        )
+
+    except BatchNotFoundError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
+        )
+    except (ValueError, InsufficientDataError, InvalidParameterError) as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(e),
+        )
+    except DataIntegrityError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="A data integrity violation was detected. The operation has been blocked.",
+        )
+    except DatabaseConnectionError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Service temporarily unavailable. Please retry later.",
+        )
+    except Exception as e:
+        # Log unexpected errors but don't expose internal details
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An unexpected error occurred during correlation analysis",
         )
 

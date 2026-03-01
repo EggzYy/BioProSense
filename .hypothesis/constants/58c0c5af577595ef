@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\analytics\batch_analyzer.py
+# hypothesis_version: 6.151.9
+
+[0.0, 0.001, 0.2, 0.25, 0.35, 1.0, 10.0, 30.0, 50.0, 75.0, 100.0, 100, 1000, ',', 'DO', 'DTW alignment failed', 'IncrementalPCA', 'PC1', 'PC2', 'PC3', 'PCA', 'VCD', 'acceptable', 'alignment_method', 'all', 'batch', 'batch_comparison', 'batch_size', 'candidate_batches', 'composite_scores', 'criteria_weights', 'data_points', 'data_rows', 'deviation_level', 'deviation_scores', 'dtw', 'explained_variance', 'final_titer_g_l', 'final_viability_pct', 'first', 'glucose', 'ignore', 'impurity_score', 'include_pls', 'interpolate', 'interpolation', 'lactate', 'linear', 'metrics', 'moderate', 'n_components', 'outer', 'overall_score', 'pH', 'parameter_name', 'parameter_value', 'per_parameter_scores', 'process_stability', 'reference_batch', 'released', 'significant', 'target_variable', 'temperature', 'time', 'total_impurities_pct', 'variables', 'window_hours']
