@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\models\viability_trajectory.py
+# hypothesis_version: 6.151.9
+
+[0.0, 1.0, 2.0, 4.0, 80.0, 100.0, '0.0.0', 'VCD', '_model_impl', 'alert_time', 'alert_triggered', 'eval', 'forecast', 'glucose', 'hour', 'inverse_transform', 'lactate', 'metadata', 'model', 'model_version', 'pytorch_model', 'scaler', 'timestamp', 'torch_model', 'transform', 'viability', 'viability_pct']

@@ -1,0 +1,25 @@
+# ImpurityClassifier hyperparameter configuration
+# Algorithm: Random Forest Classifier (3 separate models)
+# Performance target: Accuracy > 90% on test set
+
+model_name: ImpurityClassifier
+model_type: random_forest
+mlflow_model_uris:
+  hcp: "models:/ImpurityClassifier-HCP/Production"
+  aggregates: "models:/ImpurityClassifier-Aggregates/Production"
+  charge_variants: "models:/ImpurityClassifier-ChargeVariants/Production"
+
+hyperparameters:
+  n_estimators: 100
+  max_depth: 10
+  min_samples_split: 5
+  min_samples_leaf: 2
+  random_state: 42
+
+acceptance_thresholds:
+  hcp_ppm: 100.0
+  aggregates_pct: 5.0
+  charge_variants_pct: 10.0
+
+registration_threshold:
+  accuracy: 0.90

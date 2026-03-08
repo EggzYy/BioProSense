@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\models\optuna_tuning.py
+# hypothesis_version: 6.151.9
+
+['Trial %d pruned', 'True', 'best_objective_value', 'best_trial_number', 'direction', 'maximize', 'n_trials', 'nan', 'objective_value', 'pruned', 'study_name', 'trial_number']

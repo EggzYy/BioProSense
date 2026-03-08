@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\models\utils\audit_logger.py
+# hypothesis_version: 6.151.9
+
+[100, 'NOW()', 'PredictiveAudit: %s', 'batch_id', 'event_type', 'model_name', 'model_prediction', 'model_promotion', 'prediction_result', 'predictive_audit_log', 'raw_input_features', 'timestamp', 'user_id']

@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\models\router.py
+# hypothesis_version: 6.151.9
+
+[0.2, '/downstream-yield', '/impurity', '/monitor', '/predict', '/psi/{model_name}', '/titer', '/viability', '0.0.0', 'Batch identifier', 'Culture day (1-14)', 'DownstreamYield', 'ImpurityClassifier', 'N/A', 'PSI monitoring query', 'TiterPredictor', 'ViabilityTrajectory', 'alert_time', 'alert_triggered', 'batch_id', 'classification', 'confidence', 'current_day', 'drift_detected', 'feature_importances', 'forecast', 'forecast_hours', 'impurity_predictions', 'json', 'model_name', 'model_version', 'monitoring', 'predicted_titer_g_l', 'predicted_yield_pct', 'predictions', 'psi_score', 'risk_level', 'timestamp', 'unknown', 'window_days']

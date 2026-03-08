@@ -1,0 +1,26 @@
+# DownstreamYieldModel hyperparameter configuration
+# Algorithm: LightGBM Gradient Boosting Regressor
+# Performance target: R² > 0.75
+
+model_name: DownstreamYieldModel
+model_type: lightgbm
+mlflow_model_uri: "models:/DownstreamYield/Production"
+
+hyperparameters:
+  num_leaves: 31
+  max_depth: 8
+  learning_rate: 0.05
+  n_estimators: 200
+  subsample: 0.8
+  colsample_bytree: 0.8
+  min_child_samples: 20
+  reg_alpha: 0.1
+  reg_lambda: 1.0
+
+risk_thresholds:
+  low_min: 85.0
+  medium_min: 70.0
+  # high: yield < 70%
+
+registration_threshold:
+  r2: 0.75

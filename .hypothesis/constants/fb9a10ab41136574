@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\models\model_monitor.py
+# hypothesis_version: 6.151.9
+
+[0.0, 0.2, 1.0, 100, 'PSI drift detected', 'Production', 'batch_id', 'cutoff', 'features', 'model_name', 'prediction', 'psi_score', 'reason', 'retrain_model', 'timestamp']

@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\models\utils\prediction_rate_limit.py
+# hypothesis_version: 6.151.9
+
+[100, '/api/v1/predict', 'Retry-After', 'X-RateLimit-Limit', 'X-User-ID', 'anonymous', 'application/json']

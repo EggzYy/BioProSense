@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\models\train_viability.py
+# hypothesis_version: 6.151.9
+
+[0.0, 0.0001, 0.001, 0.01, 0.2, 0.5, 0.8, 5.0, 10.0, 100, 128, 'Final model R²=%.4f', 'VCD', 'ViabilityTrajectory', 'batch_size', 'best_params', 'configs', 'dropout', 'epochs', 'epochs_trained', 'forecast', 'forecast_hours', 'glucose', 'hidden_size', 'hyperparameters', 'input', 'lactate', 'learning_rate', 'lookback', 'lookback_hours', 'max_gradient_norm', 'max_hours', 'maximize', 'mean', 'mean_gradient_norm', 'mlflow_run_id', 'model', 'n_features', 'n_trials', 'num_layers', 'parameters', 'r2', 'registered', 'scale', 'scaler.joblib', 'scaler_params.json', 'train_loss', 'training', 'training_sequences', 'validation_sequences', 'var', 'viability', 'viability-tuning', 'w']

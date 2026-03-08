@@ -1,0 +1,282 @@
+"""Training pipeline for the DownstreamYieldModel LightGBM model.
+
+Loads training data, validates SHA-256 checksums, tunes hyperparameters
+with Optuna, trains the final LightGBM model, computes SHAP artifacts,
+and registers the model in MLflow Registry when R² > 0.75.
+
+Requirements: 8.1, 8.2, 8.3
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import tempfile
+from pathlib import Path
+from typing import Any
+
+import lightgbm as lgb
+import mlflow
+import mlflow.lightgbm
+import numpy as np
+import optuna
+import pandas as pd
+import shap
+import yaml
+from sklearn.metrics import mean_squared_error, r2_score
+from sklearn.model_selection import train_test_split
+
+from .optuna_tuning import run_study
+from .train_titer import verify_checksums
+
+logger = logging.getLogger(__name__)
+
+# Default config path
+_CONFIG_PATH = Path(__file__).parent / "configs" / "downstream_yield.yaml"
+
+# MLflow model name for registry
+_REGISTRY_MODEL_NAME = "DownstreamYield"
+
+
+def _load_config(config_path: Path | None = None) -> dict[str, Any]:
+    """Load downstream yield YAML configuration."""
+    path = config_path or _CONFIG_PATH
+    with open(path) as f:
+        return yaml.safe_load(f)
+
+
+def _build_optuna_objective(
+    X_train: pd.DataFrame,
+    y_train: pd.Series,
+    X_val: pd.DataFrame,
+    y_val: pd.Series,
+    config: dict[str, Any],
+) -> callable:
+    """Build an Optuna objective that trains LightGBM with trial-suggested params.
+
+    The objective returns the validation R² score (to be maximised).
+    """
+
+    def objective(trial: optuna.Trial) -> float:
+        params = {
+            "num_leaves": trial.suggest_int("num_leaves", 15, 63),
+            "max_depth": trial.suggest_int("max_depth", 3, 12),
+            "learning_rate": trial.suggest_float("learning_rate", 0.01, 0.3, log=True),
+            "n_estimators": trial.suggest_int("n_estimators", 100, 500),
+            "subsample": trial.suggest_float("subsample", 0.6, 1.0),
+            "colsample_bytree": trial.suggest_float("colsample_bytree", 0.6, 1.0),
+            "min_child_samples": trial.suggest_int("min_child_samples", 5, 50),
+            "reg_alpha": trial.suggest_float("reg_alpha", 1e-3, 10.0, log=True),
+            "reg_lambda": trial.suggest_float("reg_lambda", 1e-3, 10.0, log=True),
+        }
+
+        model = lgb.LGBMRegressor(**params, random_state=42, verbose=-1)
+        model.fit(
+            X_train,
+            y_train,
+            eval_set=[(X_val, y_val)],
+        )
+
+        y_pred = model.predict(X_val)
+        r2 = r2_score(y_val, y_pred)
+        return r2
+
+    return objective
+
+
+def _log_shap_artifacts(
+    model: lgb.LGBMRegressor,
+    X_val: pd.DataFrame,
+    feature_columns: list[str],
+) -> None:
+    """Compute SHAP values and log feature importances as MLflow artifacts."""
+    try:
+        explainer = shap.TreeExplainer(model)
+        shap_values = explainer.shap_values(X_val)
+
+        # Mean absolute SHAP values per feature
+        mean_abs_shap = np.abs(shap_values).mean(axis=0)
+        importance_dict = {
+            col: float(val)
+            for col, val in zip(feature_columns, mean_abs_shap)
+        }
+        # Sort descending
+        importance_dict = dict(
+            sorted(importance_dict.items(), key=lambda kv: kv[1], reverse=True)
+        )
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            # Save feature importances as JSON
+            importances_path = Path(tmpdir) / "shap_feature_importances.json"
+            with open(importances_path, "w") as f:
+                json.dump(importance_dict, f, indent=2)
+            mlflow.log_artifact(str(importances_path))
+
+            # Save raw SHAP values as numpy array
+            shap_path = Path(tmpdir) / "shap_values.npy"
+            np.save(str(shap_path), shap_values)
+            mlflow.log_artifact(str(shap_path))
+
+        logger.info("SHAP artifacts logged to MLflow")
+    except Exception:
+        logger.warning("Failed to compute/log SHAP artifacts", exc_info=True)
+
+
+def train_downstream_model(
+    training_data: pd.DataFrame,
+    target_column: str = "yield_pct",
+    feature_columns: list[str] | None = None,
+    *,
+    config_path: Path | None = None,
+    experiment_name: str = "bioprocess/downstream-yield",
+    n_trials: int = 50,
+    test_size: float = 0.2,
+    random_state: int = 42,
+    checksum_column: str = "checksum",
+    register_model: bool = True,
+) -> dict[str, Any]:
+    """Train a DownstreamYield LightGBM model with Optuna hyperparameter tuning.
+
+    End-to-end pipeline:
+    1. Verify SHA-256 checksums on training data (Req 10.7)
+    2. Split data into train/validation sets
+    3. Run Optuna study to find best hyperparameters (Req 8.4)
+    4. Train final model on full training data with best params
+    5. Compute R² and RMSE metrics (Req 8.1)
+    6. Compute SHAP feature importances and log as MLflow artifacts (Req 8.3)
+    7. Log hyperparameters and metrics to MLflow (Req 8.1)
+    8. Register model in MLflow Registry if R² > 0.75 (Req 8.2)
+
+    Args:
+        training_data: DataFrame containing features and target.
+        target_column: Name of the target column.
+        feature_columns: Feature column names.  If *None*, all columns
+            except *target_column* and *checksum_column* are used.
+        config_path: Path to YAML config (defaults to built-in config).
+        experiment_name: MLflow experiment name.
+        n_trials: Number of Optuna trials.
+        test_size: Fraction of data for validation.
+        random_state: Random seed for reproducibility.
+        checksum_column: Column with SHA-256 checksums (Req 10.7).
+        register_model: Whether to register the model if threshold is met.
+
+    Returns:
+        Dict with keys: ``r2``, ``rmse``, ``best_params``,
+        ``registered`` (bool), ``mlflow_run_id``.
+
+    Raises:
+        ValueError: If checksum validation fails (>1 % failure rate).
+    """
+    config = _load_config(config_path)
+    r2_threshold = config.get("registration_threshold", {}).get("r2", 0.75)
+
+    # ------------------------------------------------------------------
+    # Step 1: Verify SHA-256 checksums (Req 10.7)
+    # ------------------------------------------------------------------
+    training_data, failure_rate = verify_checksums(
+        training_data,
+        checksum_column=checksum_column,
+    )
+    logger.info("Training data after checksum validation: %d rows", len(training_data))
+
+    # ------------------------------------------------------------------
+    # Step 2: Prepare features and target
+    # ------------------------------------------------------------------
+    exclude_cols = {target_column, checksum_column}
+    if feature_columns is None:
+        feature_columns = [c for c in training_data.columns if c not in exclude_cols]
+
+    X = training_data[feature_columns].copy()
+    y = training_data[target_column].copy()
+
+    X_train, X_val, y_train, y_val = train_test_split(
+        X, y, test_size=test_size, random_state=random_state,
+    )
+
+    # ------------------------------------------------------------------
+    # Step 3: Optuna hyperparameter tuning (Req 8.4)
+    # ------------------------------------------------------------------
+    objective_fn = _build_optuna_objective(X_train, y_train, X_val, y_val, config)
+
+    study = run_study(
+        objective_fn,
+        study_name="downstream-yield-tuning",
+        direction="maximize",
+        n_trials=n_trials,
+        experiment_name=experiment_name,
+        parent_run_name="downstream-yield-tuning",
+    )
+
+    best_params = study.best_params
+    logger.info("Best Optuna params: %s (R²=%.4f)", best_params, study.best_value)
+
+    # ------------------------------------------------------------------
+    # Step 4-8: Train final model and log to MLflow
+    # ------------------------------------------------------------------
+    mlflow.set_experiment(experiment_name)
+
+    with mlflow.start_run(run_name="downstream-yield-final-model") as run:
+        # Log all hyperparameters (Req 8.1)
+        mlflow.log_params(best_params)
+        mlflow.log_param("n_trials", n_trials)
+        mlflow.log_param("test_size", test_size)
+        mlflow.log_param("random_state", random_state)
+        mlflow.log_param("checksum_failure_rate", failure_rate)
+        mlflow.log_param("training_rows", len(training_data))
+
+        # Train final model on full training split
+        final_model = lgb.LGBMRegressor(
+            **best_params, random_state=random_state, verbose=-1,
+        )
+        final_model.fit(
+            X_train,
+            y_train,
+            eval_set=[(X_val, y_val)],
+        )
+
+        # Compute metrics (Req 8.1)
+        y_pred = final_model.predict(X_val)
+        r2 = float(r2_score(y_val, y_pred))
+        rmse = float(np.sqrt(mean_squared_error(y_val, y_pred)))
+
+        mlflow.log_metric("r2", r2)
+        mlflow.log_metric("rmse", rmse)
+        logger.info("Final model metrics: R²=%.4f, RMSE=%.4f", r2, rmse)
+
+        # Compute and log SHAP artifacts (Req 8.3)
+        _log_shap_artifacts(final_model, X_val, feature_columns)
+
+        # Log the model to MLflow
+        mlflow.lightgbm.log_model(
+            final_model,
+            artifact_path="model",
+            input_example=X_val.iloc[:1],
+        )
+
+        # Register model if R² exceeds threshold (Req 8.2)
+        registered = False
+        if register_model and r2 > r2_threshold:
+            model_uri = f"runs:/{run.info.run_id}/model"
+            result = mlflow.register_model(model_uri, _REGISTRY_MODEL_NAME)
+            registered = True
+            logger.info(
+                "Model registered as '%s' version %s (R²=%.4f > %.2f)",
+                _REGISTRY_MODEL_NAME,
+                result.version,
+                r2,
+                r2_threshold,
+            )
+        elif register_model:
+            logger.info(
+                "Model NOT registered: R²=%.4f <= threshold %.2f",
+                r2,
+                r2_threshold,
+            )
+
+        return {
+            "r2": r2,
+            "rmse": rmse,
+            "best_params": best_params,
+            "registered": registered,
+            "mlflow_run_id": run.info.run_id,
+        }

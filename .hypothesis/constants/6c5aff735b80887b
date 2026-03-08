@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\models\titer_predictor.py
+# hypothesis_version: 6.151.9
+
+[0.0, 0.01, 0.05, 0.15, 0.5, 0.95, 20.0, '0.0.0', '_model_impl', 'clipped', 'feature_importances', 'feature_names', 'feature_names_in_', 'get_booster', 'metadata', 'model', 'model_version', 'predict', 'predicted_titer_g_l', 'raw_prediction', 'sklearn_model', 'xgb_model']

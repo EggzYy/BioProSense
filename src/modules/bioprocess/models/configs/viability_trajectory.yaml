@@ -1,0 +1,41 @@
+# ViabilityTrajectoryModel hyperparameter configuration
+# Algorithm: LSTM (PyTorch)
+# Performance target: R² > 0.80
+
+model_name: ViabilityTrajectoryModel
+model_type: lstm
+mlflow_model_uri: "models:/ViabilityTrajectory/Production"
+
+hyperparameters:
+  hidden_size: 64
+  num_layers: 2
+  dropout: 0.2
+  learning_rate: 0.001
+  batch_size: 32
+  epochs: 100
+  teacher_forcing_ratio: 0.5
+
+training:
+  loss_function: "mse"
+  gradient_clip_max_norm: 5.0
+  gradient_norm_threshold: 10.0
+
+input:
+  lookback_hours: 24
+  parameters:
+    - VCD
+    - glucose
+    - lactate
+    - viability
+
+forecast:
+  max_hours: 48
+  viability_range:
+    min: 0.0
+    max: 100.0
+
+alert:
+  viability_threshold: 80.0
+
+registration_threshold:
+  r2: 0.80

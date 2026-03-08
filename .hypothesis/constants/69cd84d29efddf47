@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\models\impurity_classifier.py
+# hypothesis_version: 6.151.9
+
+[-5.0, 0.0, 1.0, 3.0, 5.0, 10.0, 100.0, '0.0.0', 'HCP_ppm', 'accept', 'aggregates_pct', 'batch_id', 'charge_variants_pct', 'classification', 'confidence', 'impurity_predictions', 'metadata', 'model_version', 'reject', 'timestamp', 'unknown']

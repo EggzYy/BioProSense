@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\models\utils\security_logger.py
+# hypothesis_version: 6.151.9
+
+[100, 200, 'NOW()', 'feature_hash', 'ix_sec_log_timestamp', 'ix_sec_log_user_id', 'timestamp', 'user_id', 'utf-8']

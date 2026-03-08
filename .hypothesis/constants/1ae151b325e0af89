@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\models\feature_engineering.py
+# hypothesis_version: 6.151.9
+
+[0.0, 1.0, 2.0, 4.0, 3600, 'DO', 'VCD', 'auc', 'cv', 'delta', 'glucose', 'lactate', 'mean', 'pH', 'range', 'slope', 'std', 'temperature', 'titer', 'viability']

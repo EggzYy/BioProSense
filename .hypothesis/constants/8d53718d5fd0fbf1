@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\models\utils\feature_utils.py
+# hypothesis_version: 6.151.9
+
+[0.0, 100.0, 'max', 'mean', 'min', 'range', 'std', 'timedelta64[s]']

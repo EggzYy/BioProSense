@@ -10,6 +10,10 @@ from fastapi.responses import JSONResponse
 
 from src.api.v1.bioprocess import router as bioprocess_router
 from src.core.config import get_settings
+from src.modules.bioprocess.models.router import monitor_router, predict_router
+from src.modules.bioprocess.models.utils.prediction_rate_limit import (
+    PredictionRateLimitMiddleware,
+)
 from src.modules.bioprocess.analytics.exceptions import (
     AlignmentError,
     BatchNotFoundError,
@@ -55,6 +59,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Prediction rate limiting (100 req/min per authenticated user)
+app.add_middleware(PredictionRateLimitMiddleware)
 
 
 # --- Centralized exception handlers ---
@@ -175,3 +182,5 @@ async def health_check() -> dict[str, str]:
 # --- API routers ---
 
 app.include_router(bioprocess_router, prefix=settings.api_v1_prefix)
+app.include_router(predict_router, prefix=settings.api_v1_prefix)
+app.include_router(monitor_router, prefix=settings.api_v1_prefix)
