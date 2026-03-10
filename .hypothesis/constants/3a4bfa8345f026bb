@@ -1,0 +1,4 @@
+# file: D:\coo2\src\schemas\predictive_models.py
+# hypothesis_version: 6.151.9
+
+['ConfidenceInterval', '^\\d+\\.\\d+\\.\\d+$', 'after', 'batch_id', 'features', 'model_version']

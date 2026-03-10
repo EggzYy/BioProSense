@@ -122,3 +122,35 @@ class ModelConfig(BaseModel):
     performance_metrics: dict[str, float]
     mlflow_run_id: str
     mlflow_model_uri: str
+
+
+# --- API Request schemas for prediction endpoints ---
+
+
+class PredictBatchTiterRequest(BaseModel):
+    """Request body for titer prediction endpoint."""
+
+    prediction_day: int = Field(ge=1, le=14)
+
+
+class ViabilityForecastRequest(BaseModel):
+    """Request body for viability trajectory prediction endpoint."""
+
+    batch_id: str
+    current_day: int = Field(ge=1, le=14)
+    forecast_hours: int = Field(default=48, ge=1, le=48)
+
+
+class ImpurityClassificationRequest(BaseModel):
+    """Request body for impurity classification endpoint."""
+
+    batch_id: str
+    prediction_day: int = Field(ge=1, le=14)
+
+
+class DownstreamYieldRequest(BaseModel):
+    """Request body for downstream yield prediction endpoint."""
+
+    batch_id: str
+    prediction_day: int = Field(ge=1, le=14)
+

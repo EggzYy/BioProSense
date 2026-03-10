@@ -2311,7 +2311,7 @@ requirements.txt
     ├── pytest==7.4.3
     ├── pytest-cov==4.1.0
     ├── pytest-asyncio==0.21.1
-    └── httpx==0.25.2
+    └── httpx>0.25
 ```
 
 ### B. Environment Variables Template

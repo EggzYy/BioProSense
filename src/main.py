@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from src.api.v1.bioprocess import router as bioprocess_router
+from src.api.v1.reports import router as reports_router
 from src.core.config import get_settings
 from src.modules.bioprocess.models.router import monitor_router, predict_router
 from src.modules.bioprocess.models.utils.prediction_rate_limit import (
@@ -19,8 +20,11 @@ from src.modules.bioprocess.analytics.exceptions import (
     BatchNotFoundError,
     DatabaseConnectionError,
     DataIntegrityError,
+    DuplicateSignatureError,
     InsufficientDataError,
     InvalidParameterError,
+    InvalidSignatureStateError,
+    ReportNotFoundError,
 )
 
 logger = logging.getLogger(__name__)
@@ -103,12 +107,52 @@ async def insufficient_data_handler(request: Request, exc: InsufficientDataError
 async def data_integrity_handler(request: Request, exc: DataIntegrityError) -> JSONResponse:
     logger.critical("Data integrity violation: %s", exc)
     return JSONResponse(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         content={
             "success": False,
             "data": None,
-            "error": "A data integrity violation was detected. The operation has been blocked.",
+            "error": str(exc),
             "error_type": "DataIntegrityError",
+        },
+    )
+
+
+@app.exception_handler(ReportNotFoundError)
+async def report_not_found_handler(request: Request, exc: ReportNotFoundError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_404_NOT_FOUND,
+        content={
+            "success": False,
+            "data": None,
+            "error": str(exc),
+            "error_type": "ReportNotFoundError",
+            "context": {"report_id": exc.report_id},
+        },
+    )
+
+
+@app.exception_handler(InvalidSignatureStateError)
+async def invalid_signature_state_handler(request: Request, exc: InvalidSignatureStateError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={
+            "success": False,
+            "data": None,
+            "error": str(exc),
+            "error_type": "InvalidSignatureStateError",
+        },
+    )
+
+
+@app.exception_handler(DuplicateSignatureError)
+async def duplicate_signature_handler(request: Request, exc: DuplicateSignatureError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content={
+            "success": False,
+            "data": None,
+            "error": str(exc),
+            "error_type": "DuplicateSignatureError",
         },
     )
 
@@ -182,5 +226,6 @@ async def health_check() -> dict[str, str]:
 # --- API routers ---
 
 app.include_router(bioprocess_router, prefix=settings.api_v1_prefix)
+app.include_router(reports_router, prefix=settings.api_v1_prefix)
 app.include_router(predict_router, prefix=settings.api_v1_prefix)
 app.include_router(monitor_router, prefix=settings.api_v1_prefix)

@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\reporting\batch_report.py
+# hypothesis_version: 6.151.9
+
+[0.5, 0.85, 0.9, 160, 'BACKGROUND', 'Bioreactor', 'Count', 'Description', 'End Date', 'FONTSIZE', 'Facility', 'Final Titer (g/L)', 'Final Viability (%)', 'GRID', 'N/A', 'Normal', 'Parameter', 'Product', 'Quality Outcomes', 'Quality Status', 'Rule', 'Sample', 'Sample ID', 'Scale (L)', 'SectionHeader', 'Severity', 'Start Date', 'TOP', 'Timestamp', 'Title', 'Type', 'Unit', 'VALIGN', 'Value', 'bioreactor_id', 'end_date', 'facility', 'final_titer_g_l', 'final_viability_pct', 'product', 'quality_status', 'scale_liters', 'start_date']

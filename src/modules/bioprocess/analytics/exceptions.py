@@ -69,3 +69,24 @@ class DatabaseConnectionError(Exception):
         self.attempts = attempts
         super().__init__(f"{message} after {attempts} attempts" if attempts else message)
 
+
+class ReportNotFoundError(Exception):
+    """Raised when a report_id does not exist in the reports table."""
+
+    def __init__(self, report_id: str):
+        self.report_id = report_id
+        super().__init__(f"Report '{report_id}' not found")
+
+
+class InvalidSignatureStateError(Exception):
+    """Raised when a signature is attempted on a report in an invalid state."""
+
+    def __init__(self, message: str):
+        super().__init__(message)
+
+
+class DuplicateSignatureError(Exception):
+    """Raised when a user attempts to sign a report they have already signed."""
+
+    def __init__(self, message: str):
+        super().__init__(message)

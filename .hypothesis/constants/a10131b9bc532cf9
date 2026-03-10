@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\reporting\monthly_dashboard.py
+# hypothesis_version: 6.151.9
+
+[0.0, 0.5, 0.9, 1.0, 3.0, 160, 'Availability', 'Average Titer', 'Average Titer (g/L)', 'BACKGROUND', 'Batches On Target', 'FONTSIZE', 'GRID', 'N/A', 'OEE', 'OEE Proxy', 'OEE Proxy Breakdown', 'Off Target', 'On Target', 'Performance', 'Quality', 'Right-First-Time', 'SectionHeader', 'Target Titer', 'Target Titer (g/L)', 'Titer vs. Target', 'Title', 'Total Batches']

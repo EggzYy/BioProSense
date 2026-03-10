@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\reporting\chart_exporter.py
+# hypothesis_version: 6.151.9
+
+[400, 800, 'kaleido', 'lines+markers', 'png']

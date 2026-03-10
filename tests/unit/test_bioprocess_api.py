@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi import status
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 
 from src.core.auth import create_access_token
 from src.main import app
@@ -70,7 +70,7 @@ class TestBatchComparisonEndpoint:
                 mock_get_limiter.return_value = mock_limiter
                 
                 # Act
-                async with AsyncClient(app=app, base_url="http://test") as client:
+                async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                     response = await client.post(
                         "/api/v1/bioprocess/batches/compare",
                         json=request_data,
@@ -117,7 +117,7 @@ class TestBatchComparisonEndpoint:
                 mock_get_limiter.return_value = mock_limiter
                 
                 # Act
-                async with AsyncClient(app=app, base_url="http://test") as client:
+                async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                     response = await client.post(
                         "/api/v1/bioprocess/batches/compare",
                         json=request_data,
@@ -155,7 +155,7 @@ class TestBatchComparisonEndpoint:
                 mock_get_limiter.return_value = mock_limiter
                 
                 # Act
-                async with AsyncClient(app=app, base_url="http://test") as client:
+                async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                     response = await client.post(
                         "/api/v1/bioprocess/batches/compare",
                         json=request_data,
@@ -177,7 +177,7 @@ class TestBatchComparisonEndpoint:
         }
         
         # Act - no auth headers
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 "/api/v1/bioprocess/batches/compare",
                 json=request_data
@@ -218,7 +218,7 @@ class TestBatchComparisonEndpoint:
                 mock_get_limiter.return_value = mock_limiter
                 
                 # Act
-                async with AsyncClient(app=app, base_url="http://test") as client:
+                async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                     response = await client.post(
                         "/api/v1/bioprocess/batches/compare",
                         json=request_data,
@@ -263,7 +263,7 @@ class TestBatchComparisonEndpoint:
                 mock_get_limiter.return_value = mock_limiter
                 
                 # Act
-                async with AsyncClient(app=app, base_url="http://test") as client:
+                async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                     response = await client.post(
                         "/api/v1/bioprocess/batches/compare",
                         json=request_data,
@@ -332,7 +332,7 @@ class TestGoldenBatchIdentificationEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     "/api/v1/bioprocess/batches/golden",
                     json=request_data,
@@ -397,7 +397,7 @@ class TestGoldenBatchIdentificationEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     "/api/v1/bioprocess/batches/golden",
                     json=request_data,
@@ -428,7 +428,7 @@ class TestGoldenBatchIdentificationEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     "/api/v1/bioprocess/batches/golden",
                     json=request_data,
@@ -454,7 +454,7 @@ class TestGoldenBatchIdentificationEndpoint:
         }
         
         # Act - Pydantic validation should catch this
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 "/api/v1/bioprocess/batches/golden",
                 json=request_data,
@@ -474,7 +474,7 @@ class TestGoldenBatchIdentificationEndpoint:
         }
         
         # Act - Pydantic validation should catch this
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 "/api/v1/bioprocess/batches/golden",
                 json=request_data,
@@ -493,7 +493,7 @@ class TestGoldenBatchIdentificationEndpoint:
         }
         
         # Act - no auth headers
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 "/api/v1/bioprocess/batches/golden",
                 json=request_data
@@ -517,7 +517,7 @@ class TestGoldenBatchIdentificationEndpoint:
         reader_headers = {"Authorization": f"Bearer {reader_token}"}
         
         # Act
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 "/api/v1/bioprocess/batches/golden",
                 json=request_data,
@@ -576,7 +576,7 @@ class TestGoldenBatchIdentificationEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     "/api/v1/bioprocess/batches/golden",
                     json=request_data,
@@ -625,7 +625,7 @@ class TestMultivariateAnalysisEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/mva",
                     json=request_data,
@@ -684,7 +684,7 @@ class TestMultivariateAnalysisEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/mva",
                     json=request_data,
@@ -719,7 +719,7 @@ class TestMultivariateAnalysisEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/mva",
                     json=request_data,
@@ -754,7 +754,7 @@ class TestMultivariateAnalysisEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/mva",
                     json=request_data,
@@ -787,7 +787,7 @@ class TestMultivariateAnalysisEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/mva",
                     json=request_data,
@@ -815,7 +815,7 @@ class TestMultivariateAnalysisEndpoint:
         }
         
         # Act - Pydantic validation should catch this
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 f"/api/v1/bioprocess/batches/{batch_id}/mva",
                 json=request_data,
@@ -843,7 +843,7 @@ class TestMultivariateAnalysisEndpoint:
         }
         
         # Act - no auth headers
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 f"/api/v1/bioprocess/batches/{batch_id}/mva",
                 json=request_data
@@ -866,7 +866,7 @@ class TestMultivariateAnalysisEndpoint:
         }
         
         # Act - Pydantic validation should catch this
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 f"/api/v1/bioprocess/batches/{batch_id}/mva",
                 json=request_data,
@@ -911,7 +911,7 @@ class TestDeviationScoreEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/deviation",
                     json=request_data,
@@ -971,7 +971,7 @@ class TestDeviationScoreEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/deviation",
                     json=request_data,
@@ -1019,7 +1019,7 @@ class TestDeviationScoreEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/deviation",
                     json=request_data,
@@ -1050,7 +1050,7 @@ class TestDeviationScoreEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/deviation",
                     json=request_data,
@@ -1078,7 +1078,7 @@ class TestDeviationScoreEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/deviation",
                     json=request_data,
@@ -1109,7 +1109,7 @@ class TestDeviationScoreEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/deviation",
                     json=request_data,
@@ -1131,7 +1131,7 @@ class TestDeviationScoreEndpoint:
         }
         
         # Act - Pydantic validation should catch this
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 f"/api/v1/bioprocess/batches/{batch_id}/deviation",
                 json=request_data,
@@ -1161,7 +1161,7 @@ class TestDeviationScoreEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/deviation",
                     json=request_data,
@@ -1183,7 +1183,7 @@ class TestDeviationScoreEndpoint:
         }
         
         # Act - Pydantic validation should catch this
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 f"/api/v1/bioprocess/batches/{batch_id}/deviation",
                 json=request_data,
@@ -1207,7 +1207,7 @@ class TestDeviationScoreEndpoint:
         }
         
         # Act - no auth headers
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 f"/api/v1/bioprocess/batches/{batch_id}/deviation",
                 json=request_data
@@ -1245,7 +1245,7 @@ class TestDeviationScoreEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/deviation",
                     json=request_data,
@@ -1344,7 +1344,7 @@ class TestSPCChartEndpoint:
             
             try:
                 # Act
-                async with AsyncClient(app=app, base_url="http://test") as client:
+                async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                     response = await client.post(
                         f"/api/v1/bioprocess/batches/{batch_id}/spc",
                         json=request_data,
@@ -1400,7 +1400,7 @@ class TestSPCChartEndpoint:
         
         try:
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/spc",
                     json=request_data,
@@ -1448,7 +1448,7 @@ class TestSPCChartEndpoint:
         
         try:
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/spc",
                     json=request_data,
@@ -1473,7 +1473,7 @@ class TestSPCChartEndpoint:
         }
         
         # Act - no auth headers
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 f"/api/v1/bioprocess/batches/{batch_id}/spc",
                 json=request_data
@@ -1554,7 +1554,7 @@ class TestSPCChartEndpoint:
             
             try:
                 # Act
-                async with AsyncClient(app=app, base_url="http://test") as client:
+                async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                     response = await client.post(
                         f"/api/v1/bioprocess/batches/{batch_id}/spc",
                         json=request_data,
@@ -1632,7 +1632,7 @@ class TestCorrelationAnalysisEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/correlation",
                     json=request_data,
@@ -1699,7 +1699,7 @@ class TestCorrelationAnalysisEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/correlation",
                     json=request_data,
@@ -1754,7 +1754,7 @@ class TestCorrelationAnalysisEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/correlation",
                     json=request_data,
@@ -1788,7 +1788,7 @@ class TestCorrelationAnalysisEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/correlation",
                     json=request_data,
@@ -1822,7 +1822,7 @@ class TestCorrelationAnalysisEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/correlation",
                     json=request_data,
@@ -1846,7 +1846,7 @@ class TestCorrelationAnalysisEndpoint:
         }
         
         # Act - Pydantic validation should catch this
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 f"/api/v1/bioprocess/batches/{batch_id}/correlation",
                 json=request_data,
@@ -1869,7 +1869,7 @@ class TestCorrelationAnalysisEndpoint:
         }
         
         # Act - Pydantic validation should catch this
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 f"/api/v1/bioprocess/batches/{batch_id}/correlation",
                 json=request_data,
@@ -1892,7 +1892,7 @@ class TestCorrelationAnalysisEndpoint:
         }
         
         # Act - no auth headers
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 f"/api/v1/bioprocess/batches/{batch_id}/correlation",
                 json=request_data
@@ -1947,7 +1947,7 @@ class TestCorrelationAnalysisEndpoint:
             mock_analyzer_class.return_value = mock_analyzer
             
             # Act
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post(
                     f"/api/v1/bioprocess/batches/{batch_id}/correlation",
                     json=request_data,

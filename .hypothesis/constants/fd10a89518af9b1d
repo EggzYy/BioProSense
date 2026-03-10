@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\reporting\weekly_trend.py
+# hypothesis_version: 6.151.9
+
+[0.5, 0.9, 160, '%Y-%m-%d', 'BACKGROUND', 'Batch Count', 'Batches Rejected', 'Batches Released', 'FONTSIZE', 'Final Titer by Batch', 'GRID', 'Mean Titer (g/L)', 'Mean Viability (%)', 'N/A', 'Normal', 'SPC Violations', 'SectionHeader', 'Summary', 'Titer Trend', 'Title', 'Viability Trend', 'batch_id', 'final_titer_g_l', 'final_viability_pct']

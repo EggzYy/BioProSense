@@ -27,6 +27,7 @@ mlflow = "^2.9.1"
 optuna = "^3.4.0"
 shap = "^0.44.0"
 plotly = "^5.18.0"
+kaleido = ">=0.2.1,<1.0.0"
 kafka-python = "^2.0.2"
 asyncua = "^1.0.0"
 redis = "^5.0.1"
@@ -76,6 +77,7 @@ module = [
     "shap.*",
     "reportlab.*",
     "plotly.*",
+    "kaleido.*",
     "optuna.*",
 ]
 ignore_missing_imports = true

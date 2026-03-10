@@ -3,11 +3,23 @@
 Endpoint stubs are defined here; full implementations will be added in M1.5.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+import asyncio
+import json
+import logging
+from datetime import datetime, timedelta, timezone
+
+import pandas as pd
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket, WebSocketDisconnect, status
+from jose import JWTError, jwt as jose_jwt
+from kafka import KafkaConsumer as _KafkaConsumer
+from kafka.errors import KafkaError
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.auth import User, get_current_user, require_role
 from src.core.audit import AuditLogger
+from src.core.config import get_settings
 from src.core.database import get_db
 from src.core.rate_limit import rate_limit
 from src.modules.bioprocess.analytics.batch_analyzer import BatchAnalyzer
@@ -19,18 +31,41 @@ from src.modules.bioprocess.analytics.exceptions import (
     InsufficientDataError,
     InvalidParameterError,
 )
+from src.models.bioprocess import Batch, ProcessData
+from src.modules.bioprocess.models.feature_engineering import FeatureEngineer
+from src.modules.bioprocess.models.impurity_classifier import ImpurityClassifier
+from src.modules.bioprocess.models.model_monitor import ModelMonitor
+from src.modules.bioprocess.models.titer_predictor import TiterPredictor
+from src.modules.bioprocess.models.utils.input_validator import InputValidator, OutlierInputError
+from src.modules.bioprocess.models.downstream_yield import DownstreamYieldModel
+from src.modules.bioprocess.models.viability_trajectory import ViabilityTrajectoryModel
+from src.schemas.predictive_models import (
+    DownstreamYieldRequest,
+    ImpurityClassificationRequest,
+    PredictionResult,
+    ViabilityForecastRequest,
+    InsufficientDataError as SchemaInsufficientDataError,
+)
 from src.schemas.bioprocess import (
     ApiResponse,
     BatchComparisonRequest,
+    BatchComparisonResponse,
+    BatchDetailResponse,
+    BatchSummary,
     CorrelationRequest,
     DeviationScoreRequest,
     GoldenBatchRequest,
     MVARequest,
     PaginationMeta,
+    ParameterStats,
     SPCChartRequest,
+    TiterPredictionRequest,
+    TiterPredictionResponse,
 )
 
 router = APIRouter(prefix="/bioprocess", tags=["bioprocess"])
+
+logger = logging.getLogger(__name__)
 
 
 @router.get("/batches", response_model=ApiResponse)
@@ -42,34 +77,533 @@ async def list_batches(
     status: str | None = None,
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=100, ge=1, le=500),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ) -> ApiResponse:
     """List batches with optional filters and pagination."""
-    # Stub — full implementation in M1.5.1
-    return ApiResponse(success=True, data=[], meta=PaginationMeta(total=0, page=page, limit=limit))
+    # Build dynamic WHERE clause
+    conditions = []
+
+    if facility is not None:
+        conditions.append(Batch.facility == facility)
+
+    if product is not None:
+        conditions.append(Batch.product == product)
+
+    if status is not None:
+        conditions.append(Batch.quality_status == status)
+
+    if start_date is not None:
+        try:
+            parsed_start = datetime.fromisoformat(start_date)
+        except (ValueError, TypeError):
+            raise HTTPException(
+                status_code=422,
+                detail=f"Invalid ISO-8601 start_date: {start_date}",
+            )
+        conditions.append(Batch.start_date >= parsed_start)
+
+    if end_date is not None:
+        try:
+            parsed_end = datetime.fromisoformat(end_date)
+        except (ValueError, TypeError):
+            raise HTTPException(
+                status_code=422,
+                detail=f"Invalid ISO-8601 end_date: {end_date}",
+            )
+        conditions.append(Batch.start_date <= parsed_end)
+
+    # COUNT query for total matching rows
+    count_stmt = select(func.count()).select_from(Batch)
+    if conditions:
+        count_stmt = count_stmt.where(*conditions)
+    total_result = await db.execute(count_stmt)
+    total = total_result.scalar_one()
+
+    # SELECT with ORDER BY, OFFSET, LIMIT
+    offset = (page - 1) * limit
+    query_stmt = select(Batch).order_by(Batch.start_date.desc()).offset(offset).limit(limit)
+    if conditions:
+        query_stmt = query_stmt.where(*conditions)
+    result = await db.execute(query_stmt)
+    rows = result.scalars().all()
+
+    # Map ORM rows to Pydantic BatchSummary
+    summaries = [BatchSummary.model_validate(row, from_attributes=True) for row in rows]
+
+    return ApiResponse(
+        success=True,
+        data=summaries,
+        meta=PaginationMeta(total=total, page=page, limit=limit),
+    )
 
 
 @router.get("/batches/{batch_id}", response_model=ApiResponse)
-async def get_batch_details(batch_id: str) -> ApiResponse:
-    """Get detailed batch information including process summary."""
-    # Stub — full implementation in M1.5.2
-    return ApiResponse(success=True, data=None, error=f"Batch {batch_id} — stub")
+async def get_batch_details(
+    batch_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ApiResponse:
+    """Get detailed batch information including process parameter summary."""
+    batch = await db.get(Batch, batch_id)
+    if batch is None:
+        raise BatchNotFoundError(batch_id)
+
+    # Aggregate ProcessData stats per parameter using DB-level functions
+    stats_stmt = (
+        select(
+            ProcessData.parameter_name,
+            func.min(ProcessData.parameter_value).label("min"),
+            func.max(ProcessData.parameter_value).label("max"),
+            func.avg(ProcessData.parameter_value).label("mean"),
+            func.stddev(ProcessData.parameter_value).label("std"),
+            func.count(ProcessData.parameter_value).label("count"),
+            ProcessData.unit,
+        )
+        .where(ProcessData.batch_id == batch_id)
+        .group_by(ProcessData.parameter_name, ProcessData.unit)
+    )
+    stats_result = await db.execute(stats_stmt)
+    stats_rows = stats_result.all()
+
+    parameter_summary: dict[str, ParameterStats] = {}
+    for row in stats_rows:
+        parameter_summary[row.parameter_name] = ParameterStats(
+            min=row.min,
+            max=row.max,
+            mean=row.mean,
+            std=row.std if row.std is not None else 0.0,
+            count=row.count,
+            unit=row.unit,
+        )
+
+    detail = BatchDetailResponse.model_validate(batch, from_attributes=True)
+    detail.parameter_summary = parameter_summary
+
+    return ApiResponse(success=True, data=detail)
 
 
 @router.post("/batches/{batch_id}/predict-titer", response_model=ApiResponse)
-async def predict_batch_titer(batch_id: str, prediction_day: int = 7) -> ApiResponse:
-    """Predict final titer for an in-progress batch."""
-    # Stub — full implementation in M1.5.3
-    return ApiResponse(success=True, data=None, error="Prediction not yet implemented")
+async def predict_batch_titer(
+    batch_id: str,
+    request: TiterPredictionRequest,
+    http_request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role("analyst")),
+) -> ApiResponse:
+    """Predict final titer for an in-progress batch.
+
+    Validates batch state, builds features, runs TiterPredictor, and
+    creates a GMP audit log entry.
+    """
+    # Step 1: Validate batch exists
+    batch = await db.get(Batch, batch_id)
+    if batch is None:
+        raise BatchNotFoundError(batch_id)
+
+    # Step 2: Validate batch is in-progress
+    if batch.quality_status != "pending" or batch.end_date is not None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Batch {batch_id} is not in-progress. Status: {batch.quality_status}",
+        )
+
+    # Step 3: Query process data up to prediction_day cutoff
+    cutoff = batch.start_date + timedelta(days=request.prediction_day)
+    stmt = (
+        select(ProcessData)
+        .where(ProcessData.batch_id == batch_id)
+        .where(ProcessData.time <= cutoff)
+        .order_by(ProcessData.time)
+    )
+    result = await db.execute(stmt)
+    process_rows = result.scalars().all()
+
+    if not process_rows:
+        raise InsufficientDataError(
+            operation="titer_prediction",
+            required=1,
+            available=0,
+        )
+
+    # Step 4: Build feature DataFrame from process data
+    feature_engineer = FeatureEngineer(db_session=db)
+    try:
+        feature_vector = await feature_engineer.engineer_features(
+            batch_id=batch_id,
+            up_to_day=request.prediction_day,
+        )
+    except InsufficientDataError:
+        raise
+    except Exception as exc:
+        logger.warning("Feature engineering failed for batch %s: %s", batch_id, exc)
+        raise InsufficientDataError(
+            operation="titer_prediction",
+            required=10,
+            available=0,
+        ) from exc
+
+    features_df = pd.DataFrame([feature_vector.features])
+
+    # Step 5: Run TiterPredictor
+    try:
+        predictor = TiterPredictor()
+        prediction = predictor.predict(features_df)
+    except Exception as exc:
+        logger.error("TiterPredictor failed for batch %s: %s", batch_id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Prediction model is temporarily unavailable",
+        ) from exc
+
+    # Step 6: Create audit log entry
+    audit_logger = AuditLogger(db)
+    ip_address = http_request.client.host if http_request.client else None
+    await audit_logger.create_entry(
+        action="titer_prediction",
+        entity_type="batch",
+        entity_id=batch_id,
+        user_id=current_user.username,
+        details={
+            "prediction_day": request.prediction_day,
+            "predicted_titer_g_l": prediction["predicted_titer_g_l"],
+            "model_version": prediction["model_version"],
+        },
+        ip_address=ip_address,
+    )
+    await db.commit()
+
+    # Step 7: Return response
+    response = TiterPredictionResponse(
+        predicted_titer_g_l=prediction["predicted_titer_g_l"],
+        confidence_interval_90=prediction["confidence_interval_90"] or (0.0, 0.0),
+        model_version=prediction["model_version"],
+        feature_importances=prediction.get("feature_importances"),
+    )
+    return ApiResponse(success=True, data=response.model_dump())
+
+
+@router.post("/batches/{batch_id}/predict-viability", response_model=ApiResponse)
+async def predict_viability(
+    batch_id: str,
+    request: ViabilityForecastRequest,
+    http_request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role("analyst")),
+) -> ApiResponse:
+    """Forecast viability trajectory using ViabilityTrajectoryModel (LSTM).
+
+    Delegates to ViabilityTrajectoryModel.forecast(), creates an audit log
+    entry, and returns the forecast with alert status.
+    """
+    # Step 1: Validate batch exists
+    batch = await db.get(Batch, batch_id)
+    if batch is None:
+        raise BatchNotFoundError(batch_id)
+
+    # Step 2: Run viability forecast via ViabilityTrajectoryModel
+    model = ViabilityTrajectoryModel(db_session=db)
+    try:
+        forecast_result = await model.forecast(
+            batch_id=batch_id,
+            current_day=request.current_day,
+            forecast_hours=request.forecast_hours,
+        )
+    except SchemaInsufficientDataError as exc:
+        raise InsufficientDataError(
+            operation="viability_prediction",
+            required=exc.required,
+            available=exc.available,
+        ) from exc
+    except ValueError as exc:
+        logger.warning("Viability forecast failed for batch %s: %s", batch_id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
+    except Exception as exc:
+        logger.error("ViabilityTrajectoryModel failed for batch %s: %s", batch_id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Viability prediction model is temporarily unavailable",
+        ) from exc
+
+    # Step 3: Create audit log entry
+    audit_logger = AuditLogger(db)
+    ip_address = http_request.client.host if http_request.client else None
+    await audit_logger.create_entry(
+        action="viability_prediction",
+        entity_type="batch",
+        entity_id=batch_id,
+        user_id=current_user.username,
+        details={
+            "current_day": request.current_day,
+            "forecast_hours": request.forecast_hours,
+            "alert_triggered": forecast_result["alert_triggered"],
+            "alert_time": forecast_result["alert_time"],
+            "model_version": forecast_result["model_version"],
+        },
+        ip_address=ip_address,
+    )
+    await db.commit()
+
+    # Step 4: Build and return response
+    response_data = {
+        "forecast": forecast_result["forecast"],
+        "alert_triggered": forecast_result["alert_triggered"],
+        "alert_time": forecast_result["alert_time"],
+        "forecast_horizon_hours": forecast_result["forecast_horizon_hours"],
+        "model_name": "ViabilityTrajectoryModel",
+        "model_version": forecast_result["model_version"],
+        "batch_id": batch_id,
+    }
+    return ApiResponse(success=True, data=response_data)
+
+
+@router.post("/batches/{batch_id}/classify-impurity", response_model=ApiResponse)
+async def classify_impurity(
+    batch_id: str,
+    request: ImpurityClassificationRequest,
+    http_request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role("analyst")),
+) -> ApiResponse:
+    """Classify batch impurity levels using ImpurityClassifier (Random Forest).
+
+    Runs FeatureEngineer to build feature vector, validates via InputValidator,
+    then calls ImpurityClassifier.classify() to produce accept/reject decision.
+    """
+    # Step 1: Validate batch exists
+    batch = await db.get(Batch, batch_id)
+    if batch is None:
+        raise BatchNotFoundError(batch_id)
+
+    # Step 2: Engineer features
+    feature_engineer = FeatureEngineer(db_session=db)
+    try:
+        feature_vector = await feature_engineer.engineer_features(
+            batch_id=batch_id,
+            up_to_day=request.prediction_day,
+        )
+    except InsufficientDataError:
+        raise
+    except Exception as exc:
+        logger.warning("Feature engineering failed for batch %s: %s", batch_id, exc)
+        raise InsufficientDataError(
+            operation="impurity_classification",
+            required=10,
+            available=0,
+        ) from exc
+
+    # Step 3: Validate features via InputValidator
+    validator = InputValidator()
+    try:
+        validator.validate_dict(feature_vector.features)
+    except OutlierInputError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Outlier input detected: {exc}",
+        ) from exc
+
+    # Step 4: Classify impurity
+    features_df = pd.DataFrame([feature_vector.features])
+    try:
+        classifier = ImpurityClassifier()
+        result = classifier.classify(features_df)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
+    except Exception as exc:
+        logger.error("ImpurityClassifier failed for batch %s: %s", batch_id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Impurity classification model is temporarily unavailable",
+        ) from exc
+
+    # Step 5: Create audit log entry
+    audit_logger = AuditLogger(db)
+    ip_address = http_request.client.host if http_request.client else None
+    await audit_logger.create_entry(
+        action="impurity_classification",
+        entity_type="batch",
+        entity_id=batch_id,
+        user_id=current_user.username,
+        details={
+            "prediction_day": request.prediction_day,
+            "classification": result["classification"],
+            "confidence": result["confidence"],
+            "impurity_predictions": result["impurity_predictions"],
+            "model_version": result["model_version"],
+        },
+        ip_address=ip_address,
+    )
+    await db.commit()
+
+    # Step 6: Return response
+    response_data = {
+        "classification": result["classification"],
+        "confidence": result["confidence"],
+        "impurity_predictions": result["impurity_predictions"],
+        "model_name": "ImpurityClassifier",
+        "model_version": result["model_version"],
+        "batch_id": batch_id,
+    }
+    return ApiResponse(success=True, data=response_data)
+
+
+@router.post("/batches/{batch_id}/predict-downstream-yield", response_model=ApiResponse)
+async def predict_downstream_yield(
+    batch_id: str,
+    request: DownstreamYieldRequest,
+    http_request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role("analyst")),
+) -> ApiResponse:
+    """Predict chromatography step yield using DownstreamYieldModel (GBM).
+
+    Runs FeatureEngineer to build feature vector, validates via InputValidator,
+    then calls DownstreamYieldModel.predict_yield() to produce yield prediction.
+    """
+    # Step 1: Validate batch exists
+    batch = await db.get(Batch, batch_id)
+    if batch is None:
+        raise BatchNotFoundError(batch_id)
+
+    # Step 2: Engineer features
+    feature_engineer = FeatureEngineer(db_session=db)
+    try:
+        feature_vector = await feature_engineer.engineer_features(
+            batch_id=batch_id,
+            up_to_day=request.prediction_day,
+        )
+    except InsufficientDataError:
+        raise
+    except Exception as exc:
+        logger.warning("Feature engineering failed for batch %s: %s", batch_id, exc)
+        raise InsufficientDataError(
+            operation="downstream_yield_prediction",
+            required=10,
+            available=0,
+        ) from exc
+
+    # Step 3: Validate features via InputValidator
+    validator = InputValidator()
+    try:
+        validator.validate_dict(feature_vector.features)
+    except OutlierInputError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Outlier input detected: {exc}",
+        ) from exc
+
+    # Step 4: Predict downstream yield
+    features_df = pd.DataFrame([feature_vector.features])
+    try:
+        model = DownstreamYieldModel()
+        result = model.predict_yield(features_df)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
+    except Exception as exc:
+        logger.error("DownstreamYieldModel failed for batch %s: %s", batch_id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Downstream yield prediction model is temporarily unavailable",
+        ) from exc
+
+    # Step 5: Create audit log entry
+    audit_logger = AuditLogger(db)
+    ip_address = http_request.client.host if http_request.client else None
+    await audit_logger.create_entry(
+        action="downstream_yield_prediction",
+        entity_type="batch",
+        entity_id=batch_id,
+        user_id=current_user.username,
+        details={
+            "prediction_day": request.prediction_day,
+            "predicted_yield_pct": result["predicted_yield_pct"],
+            "confidence_interval_90": result["confidence_interval_90"],
+            "risk_level": result["risk_level"],
+            "model_version": result["model_version"],
+        },
+        ip_address=ip_address,
+    )
+    await db.commit()
+
+    # Step 6: Return response
+    response_data = {
+        "predicted_yield_pct": result["predicted_yield_pct"],
+        "confidence_interval_90": result["confidence_interval_90"],
+        "risk_level": result["risk_level"],
+        "model_name": "DownstreamYieldModel",
+        "model_version": result["model_version"],
+        "batch_id": batch_id,
+    }
+    return ApiResponse(success=True, data=response_data)
 
 
 @router.get("/batches/{batch_id}/comparison", response_model=ApiResponse)
 async def compare_batch(
     batch_id: str,
     reference_batches: list[str] | None = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ) -> ApiResponse:
     """Compare batch against reference batches."""
-    # Stub — full implementation in M1.5.4
-    return ApiResponse(success=True, data=None, error="Comparison not yet implemented")
+    audit_logger = AuditLogger(db)
+    analyzer = BatchAnalyzer(db, audit_logger)
+
+    # Verify target batch exists
+    batch = await db.get(Batch, batch_id)
+    if batch is None:
+        raise BatchNotFoundError(batch_id)
+
+    # Auto-select golden batch if no references provided
+    if reference_batches is None:
+        # Query all released batches as candidates
+        released_stmt = select(Batch.batch_id).where(Batch.quality_status == "released")
+        released_result = await db.execute(released_stmt)
+        candidate_ids = [row[0] for row in released_result.all()]
+
+        if len(candidate_ids) < 2:
+            # Not enough released batches for golden batch identification
+            response = BatchComparisonResponse(
+                batch_id=batch_id,
+                reference_batches=[],
+                aligned_timeseries={},
+                deviation_scores={},
+                alignment_method="interpolation",
+            )
+            return ApiResponse(success=True, data=response)
+
+        golden_result = await analyzer.identify_golden_batch(candidate_batches=candidate_ids)
+        reference_batches = [golden_result.golden_batch_id]
+
+    # Build full list of batch IDs for comparison
+    all_batch_ids = [batch_id] + [ref for ref in reference_batches if ref != batch_id]
+
+    metrics = ["pH", "DO", "temperature", "glucose", "lactate", "VCD"]
+
+    comparison_result = await analyzer.compare_batches(
+        batch_ids=all_batch_ids,
+        metrics=metrics,
+        reference_batch=reference_batches[0],
+    )
+
+    response = BatchComparisonResponse(
+        batch_id=batch_id,
+        reference_batches=reference_batches,
+        aligned_timeseries=comparison_result.aligned_data.to_dict(orient="split"),
+        deviation_scores=comparison_result.deviation_scores,
+        alignment_method=comparison_result.alignment_method,
+    )
+
+    return ApiResponse(success=True, data=response)
+
 
 
 @router.post("/batches/compare", response_model=ApiResponse)
@@ -722,3 +1256,170 @@ async def compute_correlation_analysis(
             detail="An unexpected error occurred during correlation analysis",
         )
 
+
+@router.get("/monitor/psi/{model_name}", response_model=ApiResponse)
+async def get_psi_score(
+    model_name: str,
+    window_days: int = Query(default=30, ge=7, le=90),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    http_request: Request = None,
+) -> ApiResponse:
+    """Return PSI drift score for a deployed model.
+
+    Calculates the Population Stability Index (PSI) to detect model drift
+    by comparing training vs production feature distributions over the
+    specified window.
+
+    Args:
+        model_name: Registered model name (path parameter).
+        window_days: Number of days of production data to consider (default 30).
+        db: Database session dependency.
+        current_user: Authenticated user (reader-level).
+        http_request: FastAPI request object.
+
+    Returns:
+        ApiResponse with psi_score, drift_detected, window_days, model_name, timestamp.
+
+    Raises:
+        HTTPException 422: Unrecognized model or insufficient prediction data.
+
+    Requirements: 13.1, 13.2, 13.3, 13.4, 6.3
+    """
+    try:
+        from mlflow.tracking import MlflowClient
+
+        monitor = ModelMonitor(db_session=db, mlflow_client=MlflowClient())
+        psi_score = await monitor.calculate_psi(
+            model_name=model_name,
+            window_days=window_days,
+        )
+
+        response_data = {
+            "model_name": model_name,
+            "psi_score": psi_score,
+            "window_days": window_days,
+            "drift_detected": psi_score >= 0.2,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
+
+        return ApiResponse(success=True, data=response_data)
+
+    except InsufficientDataError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        )
+    except Exception:
+        logger.exception("Unexpected error in get_psi_score for model %s", model_name)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An unexpected error occurred during PSI calculation",
+        )
+
+
+# ---------------------------------------------------------------------------
+# WebSocket — Real-time sensor streaming
+# ---------------------------------------------------------------------------
+
+
+@router.websocket("/realtime/{bioreactor_id}/stream")
+async def realtime_stream(
+    websocket: WebSocket,
+    bioreactor_id: str,
+) -> None:
+    """Stream sensor readings from Kafka for a specific bioreactor.
+
+    Authenticates via ``token`` query parameter (JWT). Subscribes to the
+    ``bioprocess.sensor-data`` Kafka topic and forwards only messages whose
+    ``bioreactor_id`` field matches the path parameter. Sends a ping frame
+    every 30 seconds to keep the connection alive.
+
+    Close codes:
+        1008 — Policy Violation (auth failure)
+        1011 — Internal Error (Kafka broker failure)
+
+    Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 6.6
+    """
+    ws_settings = get_settings()
+
+    # --- Authenticate via query-param token ---
+    token: str | None = websocket.query_params.get("token")
+    if not token:
+        await websocket.close(code=1008, reason="Missing authentication token")
+        return
+
+    try:
+        payload = jose_jwt.decode(token, ws_settings.secret_key, algorithms=[ws_settings.algorithm])
+        username: str | None = payload.get("sub")
+        if username is None:
+            await websocket.close(code=1008, reason="Invalid token payload")
+            return
+    except JWTError:
+        await websocket.close(code=1008, reason="Invalid or expired token")
+        return
+
+    await websocket.accept()
+
+    # --- Create Kafka consumer ---
+    consumer: _KafkaConsumer | None = None
+    try:
+        servers = ws_settings.kafka_bootstrap_servers.split(",")
+        consumer = _KafkaConsumer(
+            ws_settings.kafka_sensor_topic,
+            bootstrap_servers=servers,
+            group_id=f"ws-stream-{bioreactor_id}-{username}",
+            auto_offset_reset="latest",
+            enable_auto_commit=True,
+            value_deserializer=lambda raw: json.loads(raw.decode("utf-8")),
+            consumer_timeout_ms=1000,  # non-blocking poll
+        )
+
+        last_ping = asyncio.get_event_loop().time()
+
+        while True:
+            # Poll Kafka in a thread to avoid blocking the event loop
+            records = await asyncio.to_thread(consumer.poll, 500)
+
+            for _tp, messages in records.items():
+                for msg in messages:
+                    data = msg.value
+                    # Filter by bioreactor_id
+                    if data.get("bioreactor_id") == bioreactor_id:
+                        await websocket.send_json(data)
+
+            # Send ping every 30 seconds
+            now = asyncio.get_event_loop().time()
+            if now - last_ping >= 30:
+                ping_frame = {
+                    "type": "ping",
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                }
+                await websocket.send_json(ping_frame)
+                last_ping = now
+
+    except WebSocketDisconnect:
+        logger.info("WebSocket client disconnected for bioreactor %s", bioreactor_id)
+    except KafkaError as exc:
+        logger.error("Kafka broker failure for bioreactor %s: %s", bioreactor_id, exc)
+        try:
+            await websocket.close(code=1011, reason="Kafka broker failure")
+        except Exception:
+            pass
+    except Exception:
+        logger.exception("Unexpected error in WebSocket stream for bioreactor %s", bioreactor_id)
+        try:
+            await websocket.close(code=1011, reason="Internal server error")
+        except Exception:
+            pass
+    finally:
+        if consumer is not None:
+            try:
+                consumer.close()
+            except Exception:
+                logger.warning("Error closing Kafka consumer for bioreactor %s", bioreactor_id)

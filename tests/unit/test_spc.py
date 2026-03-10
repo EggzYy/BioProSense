@@ -1006,7 +1006,8 @@ class TestGenerateChart:
         main_trace = result.figure.data[0]
         assert len(main_trace.x) == 7
         # X values should be datetime objects or timestamps
-        assert isinstance(main_trace.x[0], (pd.Timestamp, datetime, str))
+        import numpy as np
+        assert isinstance(main_trace.x[0], (pd.Timestamp, datetime, str, np.datetime64))
     
     def test_generate_chart_title_and_labels(self):
         """Test that chart has proper title and axis labels (Req 5.14)."""

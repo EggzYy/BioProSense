@@ -1,0 +1,4 @@
+# file: D:\coo2\src\api\v1\reports.py
+# hypothesis_version: 6.151.9
+
+[200, '/batch', '/reports', '/{report_id}', '/{report_id}/sign', 'Content-Disposition', 'Filter by batch ID', 'Filter by status', 'analyst', 'application/pdf', 'data', 'error', 'json', 'limit', 'meta', 'page', 'reader', 'reports', 'status', 'success', 'total', 'unknown']

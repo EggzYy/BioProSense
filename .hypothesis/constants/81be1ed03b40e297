@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\models\train_impurity.py
+# hypothesis_version: 6.151.9
+
+[0.2, 0.9, 300, 'accuracy', 'aggregates', 'aggregates_pct', 'best_params', 'charge_variants', 'charge_variants_pct', 'checksum', 'configs', 'hcp', 'hcp_ppm', 'hyperparameters', 'impurity_type', 'max_depth', 'maximize', 'min_samples_leaf', 'min_samples_split', 'mlflow_run_id', 'model', 'n_estimators', 'random_state', 'registered', 'w']

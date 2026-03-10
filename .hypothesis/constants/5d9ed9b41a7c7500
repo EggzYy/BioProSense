@@ -1,0 +1,4 @@
+# file: D:\coo2\src\models\reporting.py
+# hypothesis_version: 6.151.9
+
+[100, 200, 500, 'ElectronicSignature', 'NOW()', 'ReportRecord', 'analyst', 'analyst_signed', 'approved', 'approver', 'batch', 'batch_id', 'batches.batch_id', 'failed', 'generated', 'generating', 'ix_esig_report_id', 'ix_esig_user_id', 'ix_reports_batch_id', 'ix_reports_status', 'monthly_dashboard', 'report', 'report_id', 'report_type', 'reports', 'reports.id', 'selectin', 'signatures', 'status', 'user_id', 'weekly_trend']

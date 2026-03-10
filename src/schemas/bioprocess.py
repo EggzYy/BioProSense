@@ -132,6 +132,47 @@ class BatchSummary(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class ParameterStats(BaseModel):
+    """Aggregated statistics for a single process parameter."""
+
+    min: float
+    max: float
+    mean: float
+    std: float
+    count: int
+    unit: str | None = None
+
+
+class BatchDetailResponse(BaseModel):
+    """Full batch detail with process parameter statistics."""
+
+    batch_id: str
+    product: str
+    start_date: datetime
+    end_date: datetime | None = None
+    facility: str
+    bioreactor_id: str
+    scale_liters: float
+    final_titer_g_l: float | None = None
+    final_viability_pct: float | None = None
+    quality_status: QualityStatus
+    created_at: datetime
+    parameter_summary: dict[str, ParameterStats] = Field(default_factory=dict)
+
+    model_config = {"from_attributes": True}
+
+
+class BatchComparisonResponse(BaseModel):
+    """Comparison result for a single batch against references (GET endpoint)."""
+
+    batch_id: str
+    reference_batches: list[str]
+    aligned_timeseries: dict = Field(default_factory=dict)
+    deviation_scores: dict[str, float] = Field(default_factory=dict)
+    alignment_method: str
+
+
+
 # --- Prediction schemas ---
 
 
@@ -144,6 +185,48 @@ class TiterPredictionResponse(BaseModel):
     confidence_interval_90: tuple[float, float]
     model_version: str
     feature_importances: dict[str, float] | None = None
+
+
+class ViabilityForecastResponse(BaseModel):
+    """Response for viability trajectory prediction."""
+
+    forecast: list[dict[str, Any]]
+    alert_triggered: bool
+    alert_time: str | None = None
+    forecast_horizon_hours: int
+    model_name: str
+    model_version: str
+
+
+class ImpurityClassificationResponse(BaseModel):
+    """Response for impurity classification."""
+
+    classification: str  # "accept" or "reject"
+    confidence: float = Field(ge=0.0, le=1.0)
+    impurity_predictions: dict[str, Any]
+    model_name: str
+    model_version: str
+
+
+class DownstreamYieldResponse(BaseModel):
+    """Response for downstream yield prediction."""
+
+    predicted_yield_pct: float
+    confidence_interval_90: dict[str, float] | None = None  # {"lower": ..., "upper": ...}
+    risk_level: str
+    model_name: str
+    model_version: str
+
+
+class PSIDriftResponse(BaseModel):
+    """Response for model drift monitoring PSI score."""
+
+    model_name: str
+    psi_score: float
+    window_days: int
+    drift_detected: bool
+    timestamp: str
+
 
 
 # --- API envelope ---

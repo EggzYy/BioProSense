@@ -29,8 +29,8 @@
 | M1.2 Batch Analytics | 8 | 0 | 0 | 8 |
 | M1.3 Predictive Models | 10 | 0 | 0 | 10 |
 | M1.4 Automated Reporting | 8 | 0 | 0 | 8 |
-| M1.5 API Endpoints | 8 | 0 | 0 | 8 |
-| **Total** | **48** | **14** | **0** | **34** |
+| M1.5 API Endpoints | 20 | 0 | 0 | 20 |
+| **Total** | **60** | **14** | **0** | **46** |
 
 > Update this table as tasks are completed.
 
@@ -205,7 +205,7 @@
 
 ### Feature Engineering
 
-- [ ] **M1.3.1** Feature engineering pipeline
+- [x] **M1.3.1** Feature engineering pipeline
   - Transforms `process_data` rows → tabular ML features per batch
   - Features: rolling means, slopes, area-under-curve, variability metrics per parameter per day
   - Stateless transformer class (no mutation); outputs new DataFrame
@@ -214,55 +214,55 @@
 
 ### Models
 
-- [ ] **M1.3.2** TiterPredictor — XGBoost
+- [x] **M1.3.2** TiterPredictor — XGBoost
   - Input: Days 0–N process features (N configurable, typically 7)
   - Output: predicted final titer (g/L) + 90% prediction interval
   - Training script: `src/modules/bioprocess/models/train_titer.py`
   - MLflow experiment: `bioprocess/titer-predictor`
   - **Acceptance:** R² > 0.85 on held-out validation set using Day 0–7 features
 
-- [ ] **M1.3.3** TiterPredictor — MLflow logging
+- [x] **M1.3.3** TiterPredictor — MLflow logging
   - Log params, metrics (R², RMSE, MAE), model artifact
   - Register model as `TiterPredictor` in MLflow Model Registry
   - SHAP explainability values computed and logged as artifact
 
-- [ ] **M1.3.4** ImpurityClassifier — Random Forest
+- [x] **M1.3.4** ImpurityClassifier — Random Forest
   - Classifies each batch as: accept / reject based on HCP, aggregates, variant levels
   - Separate binary classifiers per impurity type if needed
   - MLflow experiment: `bioprocess/impurity-classifier`
   - **Acceptance:** Accuracy > 90% on held-out test set
 
-- [ ] **M1.3.5** ViabilityTrajectoryModel — LSTM (PyTorch)
+- [x] **M1.3.5** ViabilityTrajectoryModel — LSTM (PyTorch)
   - Input: time-series of VCD, glucose, lactate up to current day
   - Output: predicted viability trajectory for next 24–48 hours
   - Alert trigger: predicted viability < 80% at any point in forecast window
   - MLflow experiment: `bioprocess/viability-trajectory`
   - **Acceptance:** Generates alert ≥ 24h before viability drop in backtesting
 
-- [ ] **M1.3.6** DownstreamYieldModel — Gradient Boosting
+- [x] **M1.3.6** DownstreamYieldModel — Gradient Boosting
   - Predicts chromatography step yield from upstream process features
   - Enables early identification of batches likely to fail downstream
   - MLflow experiment: `bioprocess/downstream-yield`
 
 ### Optimization & Serving
 
-- [ ] **M1.3.7** Optuna hyperparameter tuning
+- [x] **M1.3.7** Optuna hyperparameter tuning
   - Tuning scripts for all 4 models
   - Best params logged to MLflow; stored in `src/modules/bioprocess/models/configs/`
 
-- [ ] **M1.3.8** Model serving via FastAPI + MLflow
+- [x] **M1.3.8** Model serving via FastAPI + MLflow
   - Load production models from MLflow Registry at app startup
   - Prediction endpoints call loaded models synchronously
   - Handle model loading failure gracefully (health check degraded)
 
-- [ ] **M1.3.9** Model monitoring and drift detection
+- [x] **M1.3.9** Model monitoring and drift detection
   - Track prediction distribution vs. training distribution (PSI metric)
   - Trigger retraining job via Celery when PSI > 0.2
   - Log monitoring metrics to MLflow and Prometheus
 
 ### Tests
 
-- [ ] **M1.3.10** Model tests
+- [x] **M1.3.10** Model tests
   - Unit: feature engineering output shape and dtype correctness
   - Integration: train on synthetic data → assert accuracy thresholds met
   - Integration: model loaded from MLflow → prediction returns correct schema
@@ -275,45 +275,45 @@
 
 ### PDF Reports
 
-- [ ] **M1.4.1** PDF batch report template
+- [x] **M1.4.1** PDF batch report template
   - Library: ReportLab (primary) or WeasyPrint
   - Sections: batch summary, process parameter trends, SPC violations, quality outcomes, analytical results
   - Company branding placeholder (header/footer)
   - File: `src/modules/bioprocess/reporting/report_generator.py`
 
-- [ ] **M1.4.2** Automated batch report generation
+- [x] **M1.4.2** Automated batch report generation
   - Triggered on batch status change to `completed` (event via Kafka or DB trigger)
   - Report stored in filesystem or S3 with path recorded in `batches` table
   - **Acceptance:** Report generated < 10 minutes after batch completion event
 
-- [ ] **M1.4.3** Electronic signature support (21 CFR Part 11)
+- [x] **M1.4.3** Electronic signature support (21 CFR Part 11)
   - Sign-off workflow: analyst review → supervisor approval
   - Records: user_id, timestamp, IP address, meaning of signature
   - Stored in `audit_log` table; PDF watermarked with "SIGNED" on approval
   - File: `src/modules/bioprocess/reporting/signatures.py`
 
-- [ ] **M1.4.4** Audit trail and data integrity
+- [x] **M1.4.4** Audit trail and data integrity
   - Every report generation event logged to `audit_log`
   - Raw data SHA-256 checksums verified before report generation
   - Any checksum mismatch raises `DataIntegrityError` and blocks report generation
   - File: `src/core/audit.py`
 
-- [ ] **M1.4.5** Weekly trend summary report
+- [x] **M1.4.5** Weekly trend summary report
   - Aggregates: batch count, mean titer, viability trends, SPC violations per week
   - Auto-generated every Monday 06:00 UTC via Celery Beat
   - PDF + JSON outputs
 
-- [ ] **M1.4.6** Monthly manufacturing performance dashboard
+- [x] **M1.4.6** Monthly manufacturing performance dashboard
   - KPIs: OEE proxy, right-first-time rate, average titer vs. target
   - Plotly charts embedded in PDF
 
-- [ ] **M1.4.7** LIMS REST API integration
+- [x] **M1.4.7** LIMS REST API integration
   - Pull analytical results (HPLC, flow cytometry) for batch from LabWare / Thermo
   - Map to standardized parameter vocabulary
   - Retry 3× on HTTP 5xx before failing gracefully
   - File: `src/modules/bioprocess/ingestion/lims_client.py` (shared with M1.1.5)
 
-- [ ] **M1.4.8** Tests for reporting
+- [x] **M1.4.8** Tests for reporting
   - Unit: PDF generation produces valid PDF bytes
   - Unit: signature workflow records correct user + timestamp
   - Unit: checksum mismatch raises correct error
@@ -323,9 +323,9 @@
 
 ## M1.5: API Endpoints & Integration
 
-**Priority:** P0 | **Estimated:** 40 hours | **Depends on:** M1.2, M1.3
+**Priority:** P0 | **Estimated:** 40 hours | **Depends on:** M1.2, M1.3, M1.4, M1.4
 
-### REST Endpoints
+### REST Endpoints — Batch CRUD (M1.2)
 
 - [ ] **M1.5.1** `GET /api/v1/bioprocess/batches`
   - Query params: `facility`, `product`, `start_date`, `end_date`, `status`
@@ -337,6 +337,14 @@
   - Returns full batch detail including process parameter summary
   - 404 if batch not found (structured error response)
 
+- [ ] **M1.5.4** `GET /api/v1/bioprocess/batches/{batch_id}/comparison`
+  - Query params: `reference_batches` (optional list of batch_ids)
+  - If no references provided, auto-selects golden batch
+  - Calls `BatchAnalyzer.compare_batches()` + `calculate_deviation_score()`
+  - Returns aligned time-series data + deviation scores
+
+### REST Endpoints — Predictive Models (M1.3)
+
 - [ ] **M1.5.3** `POST /api/v1/bioprocess/batches/{batch_id}/predict-titer`
   - Body: `{ "prediction_day": int }` (1–14)
   - Calls `TiterPredictor` loaded from MLflow
@@ -344,11 +352,69 @@
   - Returns 422 if batch not in-progress
   - Audit log entry created for every prediction call
 
-- [ ] **M1.5.4** `GET /api/v1/bioprocess/batches/{batch_id}/comparison`
-  - Query params: `reference_batches` (optional list of batch_ids)
-  - If no references provided, auto-selects golden batch
-  - Calls `BatchAnalyzer.compare_batches()` + `calculate_deviation_score()`
-  - Returns aligned time-series data + deviation scores
+- [ ] **M1.5.9** `POST /api/v1/bioprocess/batches/{batch_id}/predict-viability`
+  - Body: `{ "batch_id": str, "current_day": int, "forecast_hours": int }`
+  - Calls `ViabilityTrajectoryModel` (LSTM)
+  - Returns: forecast trajectory, alert_triggered, alert_time, model_version
+  - Audit log entry created
+
+- [ ] **M1.5.10** `POST /api/v1/bioprocess/batches/{batch_id}/classify-impurity`
+  - Body: `{ "batch_id": str, "prediction_day": int }`
+  - Calls `FeatureEngineer` → `ImpurityClassifier` (Random Forest)
+  - Returns: classification (accept/reject), confidence, impurity_predictions
+  - Audit log entry created
+
+- [ ] **M1.5.11** `POST /api/v1/bioprocess/batches/{batch_id}/predict-downstream-yield`
+  - Body: `{ "batch_id": str, "prediction_day": int }`
+  - Calls `FeatureEngineer` → `DownstreamYieldModel` (GBM)
+  - Returns: predicted_yield_pct, confidence_interval_90, risk_level
+  - Audit log entry created
+
+- [ ] **M1.5.12** `GET /api/v1/bioprocess/monitor/psi/{model_name}`
+  - Query params: `window_days` (default 30)
+  - Calls `ModelMonitor.calculate_psi()`
+  - Returns: psi_score, drift_detected, window_days, timestamp
+
+### REST Endpoints — Reporting (M1.4)
+
+- [ ] **M1.5.13** `POST /api/v1/bioprocess/reports/batch/{batch_id}`
+  - Calls `ReportOrchestrator.generate_batch_report()`
+  - Verifies data integrity (SHA-256 checksums) before generation
+  - Returns: ReportRecord metadata (id, report_type, status, file_path, file_checksum)
+  - Audit log entries for start and completion
+
+- [ ] **M1.5.14** `POST /api/v1/bioprocess/reports/weekly-trend`
+  - Body: `{ "week_start": str | null }` (ISO-8601, defaults to previous Monday)
+  - Calls `ReportOrchestrator.generate_weekly_trend()`
+  - Returns: ReportRecord metadata
+
+- [ ] **M1.5.15** `POST /api/v1/bioprocess/reports/monthly-dashboard`
+  - Body: `{ "year": int, "month": int }`
+  - Calls `ReportOrchestrator.generate_monthly_dashboard()`
+  - Returns: ReportRecord metadata
+
+- [ ] **M1.5.16** `POST /api/v1/bioprocess/reports/{report_id}/sign`
+  - Body: `{ "meaning": str }`
+  - Calls `SignatureService.apply_signature()`
+  - Enforces two-step workflow: analyst → approver
+  - Returns: ElectronicSignature record
+
+- [ ] **M1.5.17** `GET /api/v1/bioprocess/reports`
+  - Query params: `report_type`, `batch_id`, `status`, `page`, `limit`
+  - Returns: paginated list of ReportRecord summaries
+
+- [ ] **M1.5.18** `GET /api/v1/bioprocess/reports/{report_id}`
+  - Returns: full ReportRecord including electronic signatures
+  - 404 if report not found
+
+- [ ] **M1.5.19** `GET /api/v1/bioprocess/reports/{report_id}/signatures`
+  - Returns: list of electronic signatures ordered by signed_at
+
+- [ ] **M1.5.20** `GET /api/v1/bioprocess/reports/{report_id}/download`
+  - Returns: PDF file as binary response (Content-Type: application/pdf)
+  - 404 if report or file not found
+
+### WebSocket
 
 - [ ] **M1.5.5** `WebSocket /api/v1/bioprocess/realtime/{bioreactor_id}/stream`
   - Opens Kafka consumer for bioreactor's sensor topic
@@ -360,7 +426,7 @@
 
 - [ ] **M1.5.6** OAuth2/JWT authentication middleware
   - Auth required on all endpoints except `/health`
-  - Roles: `reader` (GET only), `analyst` (GET + POST predictions), `approver` (report signing)
+  - Roles: `reader` (GET only), `analyst` (GET + POST predictions + report generation), `approver` (report signing)
   - File: `src/core/auth.py`
 
 - [ ] **M1.5.7** OpenAPI/Swagger documentation
@@ -374,13 +440,15 @@
   - Use `httpx.AsyncClient` with FastAPI `TestClient`
   - Test DB seeded with fixture batches in `tests/conftest.py`
   - Test: auth rejected on missing/invalid JWT
-  - Test: all 200/404/422 response shapes match schema
+  - Test: all 200/404/422/409 response shapes match schema
+  - Test: all four prediction endpoints return valid responses
+  - Test: report generation, signature workflow, listing, download
   - Test: WebSocket stream delivers messages at 1 Hz
   - Coverage: ≥ 80% on `api/` package
 
 ---
 
-## Backlog / Future
+## M1.6: Backlog / Future
 
 > Items identified from specs but deferred beyond Module 1 initial release.
 
@@ -391,7 +459,7 @@
 - [ ] **BL.05** React frontend dashboard for real-time monitoring
 - [ ] **BL.06** Syncade REST API integration for manufacturing execution data
 - [ ] **BL.07** Mobile-responsive dashboard (future platform goal)
-- [ ] **BL.08** Model retraining pipeline with Celery + Airflow orchestration
+- [ ] **BL.08** Model retraining pipeline with Celery + Airflow (or similar) orchestration
 - [ ] **BL.09** Qdrant vector search integration for batch similarity lookup
 
 ---

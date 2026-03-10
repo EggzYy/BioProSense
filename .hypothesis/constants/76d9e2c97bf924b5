@@ -1,0 +1,4 @@
+# file: D:\coo2\src\api\v1\bioprocess.py
+# hypothesis_version: 6.151.9
+
+[0.0, 100, 422, 500, '/batches', '/batches/compare', '/batches/golden', '/batches/{batch_id}', '/bioprocess', 'DO', 'SPC chart generation', 'VCD', 'admin', 'aligned_data', 'alignment_method', 'analyst', 'approver', 'batch_id', 'bioprocess', 'center_line', 'control_limits', 'count', 'criteria_weights', 'data_points', 'deviation_scores', 'explained_variance', 'feature_names', 'figure', 'glucose', 'golden_batch_id', 'individual_scores', 'interpolation', 'lactate', 'lcl', 'max', 'mean', 'min', 'pH', 'parameter_name', 'pca_loadings', 'pca_scores', 'pearson_matrix', 'pls_coefficients', 'quality_correlations', 'reference_batch', 'released', 'rule_description', 'rule_number', 'scores', 'severity', 'sigma', 'spearman_matrix', 'split', 'std', 'temperature', 'timestamp', 'timestamps', 'ucl', 'violation_indices', 'violations']

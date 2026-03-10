@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\models\train_downstream.py
+# hypothesis_version: 6.151.9
+
+[0.001, 0.01, 0.2, 0.3, 0.6, 0.75, 1.0, 10.0, 100, 500, 'DownstreamYield', 'best_params', 'checksum', 'colsample_bytree', 'configs', 'learning_rate', 'max_depth', 'maximize', 'min_child_samples', 'mlflow_run_id', 'model', 'n_estimators', 'n_trials', 'num_leaves', 'r2', 'random_state', 'reg_alpha', 'reg_lambda', 'registered', 'rmse', 'shap_values.npy', 'subsample', 'test_size', 'training_rows', 'w', 'yield_pct']

@@ -4,64 +4,347 @@ cachedir: .pytest_cache
 hypothesis profile 'default'
 rootdir: D:\coo2
 configfile: pytest.ini (WARNING: ignoring pytest config in pyproject.toml!)
-plugins: anyio-3.7.1, hypothesis-6.151.9, asyncio-1.3.0, cov-7.0.0
+plugins: anyio-3.7.1, hypothesis-6.151.9, asyncio-1.3.0, cov-7.0.0, timeout-2.4.0
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
-collecting ... collected 2 items
+collecting ... collected 57 items
 
-tests/property/test_viability_forecast_bounds.py::test_forecast_length_equals_forecast_hours PASSED [ 50%]
-tests/property/test_viability_forecast_bounds.py::test_all_viability_pct_in_valid_range PASSED [100%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_health_is_unauthenticated PASSED [  1%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[GET /api/v1/bioprocess/batches] PASSED [  3%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[GET /api/v1/bioprocess/batches/FAKE-001] PASSED [  5%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[GET /api/v1/bioprocess/batches/FAKE-001/comparison] PASSED [  7%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[GET /api/v1/bioprocess/monitor/psi/titer_model] PASSED [  8%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[GET /api/v1/reports] PASSED [ 10%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[GET /api/v1/reports/FAKE-RPT-001] PASSED [ 12%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[GET /api/v1/reports/FAKE-RPT-001/download] PASSED [ 14%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[GET /api/v1/reports/FAKE-RPT-001/signatures] PASSED [ 15%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[GET /api/v1/monitor/psi/titer_model] PASSED [ 17%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[POST /api/v1/bioprocess/batches/FAKE-001/predict-titer] PASSED [ 19%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[POST /api/v1/bioprocess/batches/FAKE-001/predict-viability] PASSED [ 21%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[POST /api/v1/bioprocess/batches/FAKE-001/classify-impurity] PASSED [ 22%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[POST /api/v1/bioprocess/batches/FAKE-001/predict-downstream-yield] PASSED [ 24%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[POST /api/v1/reports/batch/FAKE-001] PASSED [ 26%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[POST /api/v1/reports/weekly-trend] PASSED [ 28%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[POST /api/v1/reports/monthly-dashboard] PASSED [ 29%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[POST /api/v1/predict/titer] PASSED [ 31%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[POST /api/v1/predict/impurity] PASSED [ 33%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[POST /api/v1/predict/viability] PASSED [ 35%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[POST /api/v1/predict/downstream-yield] PASSED [ 36%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_endpoints_return_401_without_token[POST /api/v1/reports/FAKE-RPT-001/sign] PASSED [ 38%]
+tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_invalid_token_returns_401 FAILED [ 40%]
 
-=============================== tests coverage ================================
-______________ coverage: platform win32, python 3.12.10-final-0 _______________
+================================== FAILURES ===================================
+________ TestAuthenticationEnforcement.test_invalid_token_returns_401 _________
 
-Name                                                    Stmts   Miss  Cover   Missing
--------------------------------------------------------------------------------------
-src\__init__.py                                             0      0   100%
-src\api\__init__.py                                         0      0   100%
-src\api\v1\__init__.py                                      0      0   100%
-src\api\v1\bioprocess.py                                  169    138    18%   48, 55, 62, 72, 106-163, 200-259, 297-354, 399-445, 491-622, 668-720
-src\core\__init__.py                                        0      0   100%
-src\core\audit.py                                          51     24    53%   45-63, 79, 116-123, 136, 160-166, 213-252
-src\core\auth.py                                           56     25    55%   41, 45, 49-52, 56-59, 63-78, 87-95
-src\core\cache.py                                          80     80     0%   7-148
-src\core\config.py                                         32      0   100%
-src\core\database.py                                       20      8    60%   41-49
-src\core\mlflow_config.py                                  20     20     0%   7-43
-src\core\rate_limit.py                                     57     35    39%   32-38, 58-93, 97-98, 111, 136-165
-src\core\resilience.py                                     38     38     0%   9-113
-src\main.py                                                51     19    63%   29-38, 65, 79, 97-98, 111, 125, 142-143, 160-161, 172
-src\models\__init__.py                                      0      0   100%
-src\models\bioprocess.py                                   39      0   100%
-src\modules\__init__.py                                     0      0   100%
-src\modules\bioprocess\__init__.py                          0      0   100%
-src\modules\bioprocess\analytics\__init__.py                4      0   100%
-src\modules\bioprocess\analytics\batch_analyzer.py        460    409    11%   75-77, 88-92, 123-223, 233-275, 285-343, 354-427, 452-545, 558-593, 621-728, 757-881, 899-990, 1014-1099, 1124-1209
-src\modules\bioprocess\analytics\cache_strategy.py         58     58     0%   14-147
-src\modules\bioprocess\analytics\correlation.py           132    110    17%   45-46, 72-184, 201-216, 234-247, 272-393
-src\modules\bioprocess\analytics\data_streaming.py         36     36     0%   7-96
-src\modules\bioprocess\analytics\exceptions.py             30     18    40%   13-14, 21-24, 33-36, 46-48, 57-59, 69-70
-src\modules\bioprocess\analytics\parallel.py               42     42     0%   11-182
-src\modules\bioprocess\analytics\spc.py                   141    110    22%   57, 85-105, 147-326, 362-496
-src\modules\bioprocess\analytics\timeseries_utils.py      112     96    14%   40-83, 105-160, 182-225, 242-255, 272-287
-src\modules\bioprocess\ingestion\__init__.py                5      5     0%   3-8
-src\modules\bioprocess\ingestion\kafka_consumer.py         84     84     0%   11-164
-src\modules\bioprocess\ingestion\kafka_producer.py         37     37     0%   8-91
-src\modules\bioprocess\ingestion\lims_client.py            90     90     0%   11-205
-src\modules\bioprocess\ingestion\opcua_client.py           81     81     0%   9-156
-src\modules\bioprocess\models\__init__.py                   5      0   100%
-src\modules\bioprocess\models\feature_engineering.py      140    103    26%   59-60, 88-120, 128-134, 140-142, 154-173, 178-186, 195-220, 233-275, 282-291, 298-308, 311-317
-src\modules\bioprocess\models\impurity_classifier.py       86     57    34%   56-65, 85-114, 131-140, 145-156, 164-169, 178-184, 199-210, 215-217, 229-243
-src\modules\bioprocess\models\titer_predictor.py          172    138    20%   52-54, 82-132, 136-138, 146-154, 160-179, 184-208, 215-220, 225-229, 243-271, 278-283, 291-329, 334-347
-src\modules\bioprocess\models\utils\__init__.py             0      0   100%
-src\modules\bioprocess\models\utils\feature_utils.py       40     32    20%   24-27, 49-66, 79-89, 103-109, 122
-src\modules\bioprocess\models\utils\metrics.py             18     18     0%   6-56
-src\modules\bioprocess\models\utils\model_utils.py         37     26    30%   43-87, 92-93, 98
-src\modules\bioprocess\models\viability_trajectory.py     168     63    62%   71-75, 152-154, 173-187, 193-204, 210-227, 247-251, 266, 302, 325-334, 349-364, 377, 415
-src\modules\bioprocess\reporting\__init__.py                0      0   100%
-src\schemas\__init__.py                                     0      0   100%
-src\schemas\bioprocess.py                                 221     72    67%   59-65, 198-204, 210-216, 222-227, 247-253, 259-266, 289-294, 300-306, 312-319, 325-333, 352-357, 363-382, 403-409, 429-434, 440-447
-src\schemas\predictive_models.py                           64     17    73%   24-27, 51-56, 61-67, 78-83, 106-111
--------------------------------------------------------------------------------------
-TOTAL                                                    2876   2089    27%
-Coverage HTML written to dir htmlcov
-============================== 2 passed in 7.45s ==============================
+self = <tests.property.test_auth_rbac_properties.TestAuthenticationEnforcement object at 0x00000257B9A10560>
+
+    @settings(max_examples=20, deadline=None)
+>   @given(
+            
+        bad_token=st.text(min_size=1, max_size=100).filter(
+            lambda s: not s.startswith("eyJ")
+        ),
+    )
+
+tests\property\test_auth_rbac_properties.py:163: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <tests.property.test_auth_rbac_properties.TestAuthenticationEnforcement object at 0x00000257B9A10560>
+bad_token = '\x80'
+
+    @settings(max_examples=20, deadline=None)
+    @given(
+        bad_token=st.text(min_size=1, max_size=100).filter(
+            lambda s: not s.startswith("eyJ")
+        ),
+    )
+    def test_invalid_token_returns_401(self, bad_token: str):
+        """A random non-JWT string in the Authorization header returns 401."""
+        from fastapi.testclient import TestClient
+    
+        client = TestClient(app)
+        headers = {"Authorization": f"Bearer {bad_token}"}
+>       resp = client.get("/api/v1/bioprocess/batches", headers=headers)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\property\test_auth_rbac_properties.py:174: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <starlette.testclient.TestClient object at 0x00000257B9B83110>
+url = '/api/v1/bioprocess/batches'
+
+    def get(  # type: ignore[override]
+        self,
+        url: httpx._types.URLTypes,
+        *,
+        params: httpx._types.QueryParamTypes | None = None,
+        headers: httpx._types.HeaderTypes | None = None,
+        cookies: httpx._types.CookieTypes | None = None,
+        auth: httpx._types.AuthTypes | httpx._client.UseClientDefault = httpx._client.USE_CLIENT_DEFAULT,
+        follow_redirects: bool | httpx._client.UseClientDefault = httpx._client.USE_CLIENT_DEFAULT,
+        timeout: httpx._types.TimeoutTypes | httpx._client.UseClientDefault = httpx._client.USE_CLIENT_DEFAULT,
+        extensions: dict[str, Any] | None = None,
+    ) -> httpx.Response:
+>       return super().get(
+            url,
+            params=params,
+            headers=headers,
+            cookies=cookies,
+            auth=auth,
+            follow_redirects=follow_redirects,
+            timeout=timeout,
+            extensions=extensions,
+        )
+
+.venv\Lib\site-packages\starlette\testclient.py:479: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <starlette.testclient.TestClient object at 0x00000257B9B83110>
+url = '/api/v1/bioprocess/batches'
+
+    def get(
+        self,
+        url: URL | str,
+        *,
+        params: QueryParamTypes | None = None,
+        headers: HeaderTypes | None = None,
+        cookies: CookieTypes | None = None,
+        auth: AuthTypes | UseClientDefault | None = USE_CLIENT_DEFAULT,
+        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        extensions: RequestExtensions | None = None,
+    ) -> Response:
+        """
+        Send a `GET` request.
+    
+        **Parameters**: See `httpx.request`.
+        """
+>       return self.request(
+            "GET",
+            url,
+            params=params,
+            headers=headers,
+            cookies=cookies,
+            auth=auth,
+            follow_redirects=follow_redirects,
+            timeout=timeout,
+            extensions=extensions,
+        )
+
+.venv\Lib\site-packages\httpx\_client.py:1053: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <starlette.testclient.TestClient object at 0x00000257B9B83110>
+method = 'GET', url = URL('http://testserver/api/v1/bioprocess/batches')
+
+    def request(  # type: ignore[override]
+        self,
+        method: str,
+        url: httpx._types.URLTypes,
+        *,
+        content: httpx._types.RequestContent | None = None,
+        data: _RequestData | None = None,
+        files: httpx._types.RequestFiles | None = None,
+        json: Any = None,
+        params: httpx._types.QueryParamTypes | None = None,
+        headers: httpx._types.HeaderTypes | None = None,
+        cookies: httpx._types.CookieTypes | None = None,
+        auth: httpx._types.AuthTypes | httpx._client.UseClientDefault = httpx._client.USE_CLIENT_DEFAULT,
+        follow_redirects: bool | httpx._client.UseClientDefault = httpx._client.USE_CLIENT_DEFAULT,
+        timeout: httpx._types.TimeoutTypes | httpx._client.UseClientDefault = httpx._client.USE_CLIENT_DEFAULT,
+        extensions: dict[str, Any] | None = None,
+    ) -> httpx.Response:
+        if timeout is not httpx.USE_CLIENT_DEFAULT:
+            warnings.warn(
+                "You should not use the 'timeout' argument with the TestClient. "
+                "See https://github.com/Kludex/starlette/issues/1108 for more information.",
+                DeprecationWarning,
+            )
+        url = self._merge_url(url)
+>       return super().request(
+            method,
+            url,
+            content=content,
+            data=data,
+            files=files,
+            json=json,
+            params=params,
+            headers=headers,
+            cookies=cookies,
+            auth=auth,
+            follow_redirects=follow_redirects,
+            timeout=timeout,
+            extensions=extensions,
+        )
+
+.venv\Lib\site-packages\starlette\testclient.py:451: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <starlette.testclient.TestClient object at 0x00000257B9B83110>
+method = 'GET', url = URL('http://testserver/api/v1/bioprocess/batches')
+
+    def request(
+        self,
+        method: str,
+        url: URL | str,
+        *,
+        content: RequestContent | None = None,
+        data: RequestData | None = None,
+        files: RequestFiles | None = None,
+        json: typing.Any | None = None,
+        params: QueryParamTypes | None = None,
+        headers: HeaderTypes | None = None,
+        cookies: CookieTypes | None = None,
+        auth: AuthTypes | UseClientDefault | None = USE_CLIENT_DEFAULT,
+        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        extensions: RequestExtensions | None = None,
+    ) -> Response:
+        """
+        Build and send a request.
+    
+        Equivalent to:
+    
+        ```python
+        request = client.build_request(...)
+        response = client.send(request, ...)
+        ```
+    
+        See `Client.build_request()`, `Client.send()` and
+        [Merging of configuration][0] for how the various parameters
+        are merged with client-level configuration.
+    
+        [0]: /advanced/clients/#merging-of-configuration
+        """
+        if cookies is not None:
+            message = (
+                "Setting per-request cookies=<...> is being deprecated, because "
+                "the expected behaviour on cookie persistence is ambiguous. Set "
+                "cookies directly on the client instance instead."
+            )
+            warnings.warn(message, DeprecationWarning, stacklevel=2)
+    
+>       request = self.build_request(
+            method=method,
+            url=url,
+            content=content,
+            data=data,
+            files=files,
+            json=json,
+            params=params,
+            headers=headers,
+            cookies=cookies,
+            timeout=timeout,
+            extensions=extensions,
+        )
+
+.venv\Lib\site-packages\httpx\_client.py:812: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <starlette.testclient.TestClient object at 0x00000257B9B83110>
+method = 'GET', url = URL('http://testserver/api/v1/bioprocess/batches')
+
+    def build_request(
+        self,
+        method: str,
+        url: URL | str,
+        *,
+        content: RequestContent | None = None,
+        data: RequestData | None = None,
+        files: RequestFiles | None = None,
+        json: typing.Any | None = None,
+        params: QueryParamTypes | None = None,
+        headers: HeaderTypes | None = None,
+        cookies: CookieTypes | None = None,
+        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        extensions: RequestExtensions | None = None,
+    ) -> Request:
+        """
+        Build and return a request instance.
+    
+        * The `params`, `headers` and `cookies` arguments
+        are merged with any values set on the client.
+        * The `url` argument is merged with any `base_url` set on the client.
+    
+        See also: [Request instances][0]
+    
+        [0]: /advanced/clients/#request-instances
+        """
+        url = self._merge_url(url)
+>       headers = self._merge_headers(headers)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.venv\Lib\site-packages\httpx\_client.py:367: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <starlette.testclient.TestClient object at 0x00000257B9B83110>
+headers = {'Authorization': 'Bearer \x80'}
+
+    def _merge_headers(self, headers: HeaderTypes | None = None) -> HeaderTypes | None:
+        """
+        Merge a headers argument together with any headers on the client,
+        to create the headers used for the outgoing request.
+        """
+        merged_headers = Headers(self.headers)
+>       merged_headers.update(headers)
+
+.venv\Lib\site-packages\httpx\_client.py:430: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate, zstd', 'connection': 'keep-alive', 'user-agent': 'testclient'})
+headers = {'Authorization': 'Bearer \x80'}
+
+    def update(self, headers: HeaderTypes | None = None) -> None:  # type: ignore
+>       headers = Headers(headers)
+                  ^^^^^^^^^^^^^^^^
+
+.venv\Lib\site-packages\httpx\_models.py:275: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <[AttributeError("'Headers' object has no attribute '_encoding'") raised in repr()] Headers object at 0x257b96d0590>
+headers = {'Authorization': 'Bearer \x80'}, encoding = None
+
+    def __init__(
+        self,
+        headers: HeaderTypes | None = None,
+        encoding: str | None = None,
+    ) -> None:
+        self._list = []  # type: typing.List[typing.Tuple[bytes, bytes, bytes]]
+    
+        if isinstance(headers, Headers):
+            self._list = list(headers._list)
+        elif isinstance(headers, Mapping):
+            for k, v in headers.items():
+                bytes_key = _normalize_header_key(k, encoding)
+>               bytes_value = _normalize_header_value(v, encoding)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.venv\Lib\site-packages\httpx\_models.py:156: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+value = 'Bearer \x80', encoding = None
+
+    def _normalize_header_value(value: str | bytes, encoding: str | None = None) -> bytes:
+        """
+        Coerce str/bytes into a strictly byte-wise HTTP header value.
+        """
+        if isinstance(value, bytes):
+            return value
+        if not isinstance(value, str):
+            raise TypeError(f"Header value must be str or bytes, not {type(value)}")
+>       return value.encode(encoding or "ascii")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       UnicodeEncodeError: 'ascii' codec can't encode character '\x80' in position 7: ordinal not in range(128)
+E       Falsifying example: test_invalid_token_returns_401(
+E           self=<tests.property.test_auth_rbac_properties.TestAuthenticationEnforcement object at 0x00000257B9A10560>,
+E           bad_token='\x80',
+E       )
+
+.venv\Lib\site-packages\httpx\_models.py:82: UnicodeEncodeError
+=========================== short test summary info ===========================
+FAILED tests/property/test_auth_rbac_properties.py::TestAuthenticationEnforcement::test_invalid_token_returns_401 - UnicodeEncodeError: 'ascii' codec can't encode character '\x80' in position 7: ordinal not in range(128)
+Falsifying example: test_invalid_token_returns_401(
+    self=<tests.property.test_auth_rbac_properties.TestAuthenticationEnforcement object at 0x00000257B9A10560>,
+    bad_token='\x80',
+)
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!
+======================== 1 failed, 22 passed in 21.64s ========================

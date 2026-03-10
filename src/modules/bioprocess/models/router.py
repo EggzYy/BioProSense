@@ -128,7 +128,7 @@ async def predict_titer(
     body: TiterPredictionRequest,
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role("analyst")),
 ) -> ApiResponse:
     """Predict final titer for a batch using the FeatureEngineer → TiterPredictor pipeline.
 
@@ -239,7 +239,7 @@ async def predict_impurity(
     body: ImpurityClassificationRequest,
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role("analyst")),
 ) -> ApiResponse:
     """Classify batch impurity levels using the FeatureEngineer → ImpurityClassifier pipeline.
 
@@ -347,7 +347,7 @@ async def predict_viability(
     body: ViabilityForecastRequest,
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role("analyst")),
 ) -> ApiResponse:
     """Forecast viability trajectory using the ViabilityTrajectoryModel.
 
@@ -451,7 +451,7 @@ async def predict_downstream_yield(
     body: DownstreamYieldRequest,
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role("analyst")),
 ) -> ApiResponse:
     """Predict downstream chromatography yield using FeatureEngineer → DownstreamYieldModel.
 

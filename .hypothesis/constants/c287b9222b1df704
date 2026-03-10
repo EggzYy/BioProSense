@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\reporting\orchestrator.py
+# hypothesis_version: 6.151.9
+
+[0.0, 1.0, 5.0, '%Y%m%dT%H%M%SZ', 'See logs for details', 'batch_id', 'error', 'file_checksum', 'rejected', 'released', 'report', 'report_generated', 'report_type', 'spc_chart_generation', 'system', 'time', 'value']
