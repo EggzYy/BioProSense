@@ -5,7 +5,6 @@ Tests rolling statistics, slope, AUC, CV, delta, and PSI calculations.
 Requirements: 1.1, 6.2, 6.3
 """
 
-import math
 
 import numpy as np
 import pytest

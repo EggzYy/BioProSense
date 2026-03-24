@@ -16,7 +16,6 @@ from hypothesis import given, settings, strategies as st
 from src.core.audit import AuditLogger, calculate_checksum
 from src.modules.bioprocess.reporting.data_integrity import DataIntegrityVerifier
 from src.modules.bioprocess.reporting.orchestrator import ReportOrchestrator
-from src.schemas.reporting import VerificationResult
 
 # ---------------------------------------------------------------------------
 # Strategies

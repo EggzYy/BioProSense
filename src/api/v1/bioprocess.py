@@ -42,7 +42,6 @@ from src.modules.bioprocess.models.viability_trajectory import ViabilityTrajecto
 from src.schemas.predictive_models import (
     DownstreamYieldRequest,
     ImpurityClassificationRequest,
-    PredictionResult,
     ViabilityForecastRequest,
     InsufficientDataError as SchemaInsufficientDataError,
 )
@@ -138,6 +137,30 @@ async def list_batches(
     )
 
 
+@router.delete("/batches/{batch_id}", response_model=ApiResponse)
+async def delete_batch(
+    batch_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role("admin")),
+) -> ApiResponse:
+    """Delete a batch and its process data. Requires admin role."""
+    from sqlalchemy import delete as sa_delete
+
+    batch = await db.get(Batch, batch_id)
+    if batch is None:
+        raise BatchNotFoundError(batch_id)
+
+    # Delete process_data first (FK dependency), then the batch
+    await db.execute(
+        sa_delete(ProcessData).where(ProcessData.batch_id == batch_id)
+    )
+    await db.execute(
+        sa_delete(Batch).where(Batch.batch_id == batch_id)
+    )
+
+    return ApiResponse(success=True, data={"batch_id": batch_id, "deleted": True})
+
+
 @router.get("/batches/{batch_id}", response_model=ApiResponse)
 async def get_batch_details(
     batch_id: str,
@@ -183,9 +206,53 @@ async def get_batch_details(
     return ApiResponse(success=True, data=detail)
 
 
-@router.post("/batches/{batch_id}/predict-titer", response_model=ApiResponse)
-async def predict_batch_titer(
+@router.get("/batches/{batch_id}/process-data", response_model=ApiResponse)
+async def get_process_data(
     batch_id: str,
+    parameter: str | None = None,
+    limit: int = Query(default=5000, ge=1, le=50000),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ApiResponse:
+    """Return time-series process data for a batch, optionally filtered by parameter."""
+    # Verify batch exists
+    batch = await db.get(Batch, batch_id)
+    if batch is None:
+        raise BatchNotFoundError(batch_id)
+
+    stmt = (
+        select(
+            ProcessData.time,
+            ProcessData.batch_id,
+            ProcessData.parameter_name,
+            ProcessData.parameter_value,
+            ProcessData.unit,
+        )
+        .where(ProcessData.batch_id == batch_id)
+        .order_by(ProcessData.time)
+        .limit(limit)
+    )
+    if parameter is not None:
+        stmt = stmt.where(ProcessData.parameter_name == parameter)
+
+    result = await db.execute(stmt)
+    rows = result.all()
+
+    data = [
+        {
+            "time": row.time.isoformat(),
+            "batch_id": row.batch_id,
+            "parameter_name": row.parameter_name,
+            "parameter_value": row.parameter_value,
+            "unit": row.unit,
+        }
+        for row in rows
+    ]
+    return ApiResponse(success=True, data=data)
+
+
+@router.post("/batches/predict-titer", response_model=ApiResponse)
+async def predict_batch_titer(
     request: TiterPredictionRequest,
     http_request: Request,
     db: AsyncSession = Depends(get_db),
@@ -196,6 +263,8 @@ async def predict_batch_titer(
     Validates batch state, builds features, runs TiterPredictor, and
     creates a GMP audit log entry.
     """
+    batch_id = request.batch_id
+
     # Step 1: Validate batch exists
     batch = await db.get(Batch, batch_id)
     if batch is None:
@@ -283,9 +352,8 @@ async def predict_batch_titer(
     return ApiResponse(success=True, data=response.model_dump())
 
 
-@router.post("/batches/{batch_id}/predict-viability", response_model=ApiResponse)
+@router.post("/batches/predict-viability", response_model=ApiResponse)
 async def predict_viability(
-    batch_id: str,
     request: ViabilityForecastRequest,
     http_request: Request,
     db: AsyncSession = Depends(get_db),
@@ -296,6 +364,8 @@ async def predict_viability(
     Delegates to ViabilityTrajectoryModel.forecast(), creates an audit log
     entry, and returns the forecast with alert status.
     """
+    batch_id = request.batch_id
+
     # Step 1: Validate batch exists
     batch = await db.get(Batch, batch_id)
     if batch is None:
@@ -360,9 +430,8 @@ async def predict_viability(
     return ApiResponse(success=True, data=response_data)
 
 
-@router.post("/batches/{batch_id}/classify-impurity", response_model=ApiResponse)
+@router.post("/batches/classify-impurity", response_model=ApiResponse)
 async def classify_impurity(
-    batch_id: str,
     request: ImpurityClassificationRequest,
     http_request: Request,
     db: AsyncSession = Depends(get_db),
@@ -373,6 +442,8 @@ async def classify_impurity(
     Runs FeatureEngineer to build feature vector, validates via InputValidator,
     then calls ImpurityClassifier.classify() to produce accept/reject decision.
     """
+    batch_id = request.batch_id
+
     # Step 1: Validate batch exists
     batch = await db.get(Batch, batch_id)
     if batch is None:
@@ -453,9 +524,8 @@ async def classify_impurity(
     return ApiResponse(success=True, data=response_data)
 
 
-@router.post("/batches/{batch_id}/predict-downstream-yield", response_model=ApiResponse)
+@router.post("/batches/predict-downstream-yield", response_model=ApiResponse)
 async def predict_downstream_yield(
-    batch_id: str,
     request: DownstreamYieldRequest,
     http_request: Request,
     db: AsyncSession = Depends(get_db),
@@ -466,6 +536,8 @@ async def predict_downstream_yield(
     Runs FeatureEngineer to build feature vector, validates via InputValidator,
     then calls DownstreamYieldModel.predict_yield() to produce yield prediction.
     """
+    batch_id = request.batch_id
+
     # Step 1: Validate batch exists
     batch = await db.get(Batch, batch_id)
     if batch is None:
@@ -692,7 +764,7 @@ async def compare_batches(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Service temporarily unavailable. Please retry later.",
         )
-    except Exception as e:
+    except Exception:
         # Log unexpected errors but don't expose internal details
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -743,9 +815,8 @@ async def identify_golden_batch(
         analyzer = BatchAnalyzer(db, audit_logger)
         
         # Extract IP address for audit logging
-        ip_address = None
         if http_request:
-            ip_address = http_request.client.host if http_request.client else None
+            pass
         
         # Perform golden batch identification
         result = await analyzer.identify_golden_batch(
@@ -788,7 +859,7 @@ async def identify_golden_batch(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Service temporarily unavailable. Please retry later.",
         )
-    except Exception as e:
+    except Exception:
         # Log unexpected errors but don't expose internal details
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -834,9 +905,8 @@ async def multivariate_analysis(
         analyzer = BatchAnalyzer(db, audit_logger)
 
         # Extract IP address for audit logging
-        ip_address = None
         if http_request:
-            ip_address = http_request.client.host if http_request.client else None
+            pass
 
         # Perform multivariate analysis
         result = await analyzer.multivariate_analysis(
@@ -883,7 +953,7 @@ async def multivariate_analysis(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Service temporarily unavailable. Please retry later.",
         )
-    except Exception as e:
+    except Exception:
         # Log unexpected errors but don't expose internal details
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -936,9 +1006,8 @@ async def calculate_deviation_score(
         analyzer = BatchAnalyzer(db, audit_logger)
 
         # Extract IP address for audit logging
-        ip_address = None
         if http_request:
-            ip_address = http_request.client.host if http_request.client else None
+            pass
 
         # Calculate deviation score
         result = await analyzer.calculate_deviation_score(
@@ -974,7 +1043,7 @@ async def calculate_deviation_score(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Service temporarily unavailable. Please retry later.",
         )
-    except Exception as e:
+    except Exception:
         # Log unexpected errors but don't expose internal details
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -1031,13 +1100,11 @@ async def generate_spc_chart(
         spc_generator = SPCChartGenerator(audit_logger)
 
         # Extract IP address for audit logging
-        ip_address = None
         if http_request:
-            ip_address = http_request.client.host if http_request.client else None
+            pass
 
         # Query process data for the specified parameter
-        from sqlalchemy import select, text
-        from src.models.bioprocess import ProcessData
+        from sqlalchemy import text
 
         # First check if batch exists
         batch_query = text("SELECT batch_id FROM batches WHERE batch_id = :batch_id")
@@ -1151,7 +1218,7 @@ async def generate_spc_chart(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Service temporarily unavailable. Please retry later.",
         )
-    except Exception as e:
+    except Exception:
         # Log unexpected errors but don't expose internal details
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -1249,7 +1316,7 @@ async def compute_correlation_analysis(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Service temporarily unavailable. Please retry later.",
         )
-    except Exception as e:
+    except Exception:
         # Log unexpected errors but don't expose internal details
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

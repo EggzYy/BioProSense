@@ -26,7 +26,7 @@ class ChartExporter:
         Returns:
             PNG image bytes.
         """
-        return figure.to_image(format="png", width=width, height=height, engine="kaleido")
+        return figure.to_image(format="png", width=width, height=height, engine="kaleido")  # type: ignore[return-value]
 
     def export_spc_chart(self, spc_result: SPCChartResult) -> bytes:
         """Export an SPC chart result to PNG bytes.

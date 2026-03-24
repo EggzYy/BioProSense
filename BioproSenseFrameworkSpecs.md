@@ -238,6 +238,7 @@ class CompetitiveIntelligence:
 - Ophthalmology
 - Rare diseases
 - Biosimilars across multiple TAs
+- Expiring patents and their value predictions for Bİosimilar industry
 
 **Intelligence Deliverables:**
 
@@ -291,6 +292,7 @@ class CompetitiveIntelligence:
 2. **Launch Timeline Forecasting:** Time-to-event models for commercial availability
 3. **Peak Sales Estimation:** Ensemble models (analyst consensus + epidemiology + pricing)
 4. **Partnership Likelihood:** Classification models identifying high-probability licensing targets
+5. **Patent Cloning/Aquisation/Leasing Likelihood:** Classification models identifying high-probability products
 
 ---
 
@@ -299,6 +301,7 @@ class CompetitiveIntelligence:
 ### 4.1 Mission Statement
 
 Automate the identification of potential customers, distributors, contract manufacturing organizations (CMOs), and partnership opportunities through intelligent web crawling and data extraction beyond surface-level search engines.
+- Additionally, total integration to Module 2: Market Intelligence System, to obtain data form deep web search daily
 
 ### 4.2 Technical Architecture
 
@@ -321,6 +324,8 @@ Automate the identification of potential customers, distributors, contract manuf
 5. Grant databases (NIH Reporter, ERC funded projects)
 6. Supply chain databases (pharmaceutical distributor networks)
 7. Trade publication archives
+8. Patent databases
+9. Everything in 3.2.1 Competitive Landscape Monitoring > Automated Tracking
 
 #### 4.2.2 Customer Identification Engine
 

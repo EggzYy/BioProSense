@@ -7,7 +7,7 @@ or from any other data source that produces sensor readings.
 
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime
 
 from kafka import KafkaProducer as _KafkaProducer
 from kafka.errors import KafkaError
@@ -53,6 +53,9 @@ class SensorDataProducer:
             acks="all",
             retries=3,
             max_in_flight_requests_per_connection=1,
+            connections_max_idle_ms=settings.kafka_max_pool_size * 60_000,
+            linger_ms=5,
+            batch_size=16384,
         )
 
     def publish(self, reading: SensorReading) -> None:

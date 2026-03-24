@@ -1,0 +1,4 @@
+# file: D:\coo2\src\api\v1\reports.py
+# hypothesis_version: 6.151.9
+
+[200, '/batch/{batch_id}', '/monthly-dashboard', '/reports', '/weekly-trend', '/{report_id}', '/{report_id}/sign', '?', 'Content-Disposition', 'Filter by batch ID', 'Filter by status', 'ValidationError', 'admin', 'analyst', 'application/pdf', 'approver', 'data', 'error', 'error_type', 'id', 'json', 'limit', 'meta', 'page', 'reports', 'signatures', 'status', 'success', 'total', 'unknown']

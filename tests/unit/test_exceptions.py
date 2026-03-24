@@ -5,7 +5,6 @@ Tests verify that all custom exceptions provide appropriate context
 and error messages for debugging and user feedback.
 """
 
-import pytest
 from src.modules.bioprocess.analytics.exceptions import (
     BatchNotFoundError,
     InsufficientDataError,

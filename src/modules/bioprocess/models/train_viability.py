@@ -494,7 +494,7 @@ def train_viability_model(
         # Log the PyTorch model to MLflow
         mlflow.pytorch.log_model(
             final_model,
-            artifact_path="model",
+            name="model",
         )
 
         # Register model if R² exceeds threshold (Req 8.2)

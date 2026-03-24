@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Any, Optional
 
 import numpy as np
@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.models.bioprocess import Batch, ProcessData
 from src.schemas.predictive_models import InsufficientDataError
 
-from .utils.model_utils import load_model
+from .utils.model_utils import async_load_model
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +101,7 @@ class ViabilityTrajectoryModel:
             InsufficientDataError: If fewer than 24 hours of historical
                 data exist for any required parameter.
         """
-        self._ensure_model()
+        await self._ensure_model()
 
         # --- Query historical data (Req 4.1) ---
         batch = await self._query_batch(batch_id)
@@ -165,12 +165,12 @@ class ViabilityTrajectoryModel:
     # Model loading
     # ------------------------------------------------------------------
 
-    def _ensure_model(self) -> None:
+    async def _ensure_model(self) -> None:
         """Load LSTM model and scaler on first call; cache thereafter."""
         if self._model is not None:
             return
 
-        loaded = load_model(self._model_uri)
+        loaded = await async_load_model(self._model_uri)
 
         # The MLflow artifact may wrap the PyTorch model.  Try to
         # extract the raw torch module and scaler.

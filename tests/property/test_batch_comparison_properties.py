@@ -7,15 +7,12 @@ deterministic results - identical inputs always produce identical outputs.
 """
 
 import pytest
-import pandas as pd
-import numpy as np
 from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
-from hypothesis import given, strategies as st, settings, assume
+from hypothesis import given, strategies as st, settings
 
 from src.modules.bioprocess.analytics.batch_analyzer import (
     BatchAnalyzer,
-    ComparisonResult,
 )
 from src.models.bioprocess import Batch, ProcessData
 
@@ -38,8 +35,8 @@ PARAM_RANGES = {
 def batch_timeseries_values(draw, metric: str, n_points: int):
     """Generate realistic time-series values for a given bioprocess metric."""
     lo, hi = PARAM_RANGES[metric]
-    mid = (lo + hi) / 2.0
-    half_range = (hi - lo) / 2.0
+    (lo + hi) / 2.0
+    (hi - lo) / 2.0
 
     # Base value near the midpoint
     base = draw(st.floats(

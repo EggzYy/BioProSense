@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\synthetic\persistence.py
+# hypothesis_version: 6.151.9
+
+[86400.0, 256, 10000, 86400, '%', '1e6 cells/mL', 'DCW', 'DO', 'VCD', 'batch_id', 'checksum', 'completed', 'data_source', 'facility', 'g/L', 'glucose', 'is_synthetic', 'lactate', 'pH', 'parameter_name', 'parameter_value', 'product', 'record_count', 'scenario', 'seed', 'synthetic', 'temperature', 'time', 'timestamps', 'titer', 'unit', 'viability', '°C']

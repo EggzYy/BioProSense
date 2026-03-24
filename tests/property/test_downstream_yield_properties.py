@@ -1,4 +1,4 @@
-"""Property-based tests for POST /api/v1/bioprocess/batches/{batch_id}/predict-downstream-yield.
+"""Property-based tests for POST /api/v1/bioprocess/batches/predict-downstream-yield.
 
 **Property 18: Downstream yield response completeness** — predicted_yield_pct is float,
     confidence_interval_90 has lower < upper (when present), risk_level is string.
@@ -172,7 +172,7 @@ class TestDownstreamYieldResponseCompleteness:
 
                 client = TestClient(app)
                 resp = client.post(
-                    f"{API_URL}/{batch_id}/predict-downstream-yield",
+                    f"{API_URL}/predict-downstream-yield",
                     json={
                         "batch_id": batch_id,
                         "prediction_day": prediction_day,

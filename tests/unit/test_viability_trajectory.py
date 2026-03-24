@@ -18,10 +18,8 @@ import torch
 
 from src.modules.bioprocess.models.viability_trajectory import (
     ViabilityTrajectoryModel,
-    _ALERT_THRESHOLD,
     _INPUT_PARAMETERS,
     _LOOKBACK_HOURS,
-    _NUM_FEATURES,
     _VIABILITY_INDEX,
 )
 from src.schemas.predictive_models import InsufficientDataError

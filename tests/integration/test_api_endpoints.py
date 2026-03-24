@@ -21,7 +21,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pandas as pd
 import plotly.graph_objects as go
 from fastapi import status
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 
 from src.core.auth import create_access_token
 from src.main import app
@@ -41,6 +41,8 @@ from src.modules.bioprocess.analytics.spc import (
     SPCChartResult,
     SPCViolation,
 )
+
+_transport = ASGITransport(app=app)
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -239,7 +241,7 @@ class TestBatchComparisonIntegration:
             cls.return_value = analyzer
             rl_ctx, _ = _mock_rate_limiter()
             try:
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
                 assert resp.status_code == status.HTTP_200_OK
                 body = resp.json()
@@ -265,7 +267,7 @@ class TestBatchComparisonIntegration:
             cls.return_value = analyzer
             rl_ctx, _ = _mock_rate_limiter()
             try:
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
                 assert resp.status_code == status.HTTP_200_OK
                 assert resp.json()["data"]["alignment_method"] == "dtw"
@@ -276,7 +278,7 @@ class TestBatchComparisonIntegration:
     async def test_compare_batches_validation_too_few(self, analyst_headers):
         """Validation error when fewer than 2 batch IDs provided."""
         data = {"batch_ids": ["BIO-2024-001"], "metrics": ["pH"], "alignment_method": "interpolation"}
-        async with AsyncClient(app=app, base_url=BASE_URL) as client:
+        async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
             resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
@@ -288,7 +290,7 @@ class TestBatchComparisonIntegration:
             "metrics": ["invalid_metric"],
             "alignment_method": "interpolation",
         }
-        async with AsyncClient(app=app, base_url=BASE_URL) as client:
+        async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
             resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
@@ -306,10 +308,10 @@ class TestBatchComparisonIntegration:
             cls.return_value = analyzer
             rl_ctx, _ = _mock_rate_limiter()
             try:
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
                 assert resp.status_code == status.HTTP_404_NOT_FOUND
-                assert "BIO-9999-999" in resp.json()["detail"]
+                assert "BIO-9999-999" in resp.json()["error"]
             finally:
                 rl_ctx.stop()
 
@@ -329,7 +331,7 @@ class TestBatchComparisonIntegration:
             cls.return_value = analyzer
             rl_ctx, _ = _mock_rate_limiter()
             try:
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
                 assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
             finally:
@@ -349,7 +351,7 @@ class TestBatchComparisonIntegration:
             cls.return_value = analyzer
             rl_ctx, _ = _mock_rate_limiter()
             try:
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
                 assert resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
             finally:
@@ -372,7 +374,7 @@ class TestGoldenBatchIntegration:
             analyzer = AsyncMock()
             analyzer.identify_golden_batch.return_value = _mock_golden_result()
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(GOLDEN_URL, json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_200_OK
             body = resp.json()
@@ -390,7 +392,7 @@ class TestGoldenBatchIntegration:
             analyzer = AsyncMock()
             analyzer.identify_golden_batch.return_value = _mock_golden_result()
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(GOLDEN_URL, json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_200_OK
             call_kwargs = analyzer.identify_golden_batch.call_args.kwargs
@@ -407,7 +409,7 @@ class TestGoldenBatchIntegration:
             analyzer = AsyncMock()
             analyzer.identify_golden_batch.return_value = _mock_golden_result()
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(GOLDEN_URL, json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_200_OK
 
@@ -415,7 +417,7 @@ class TestGoldenBatchIntegration:
     async def test_golden_batch_reader_denied(self, reader_headers):
         """Reader role is denied access (403)."""
         data = {"candidate_batches": ["BIO-2024-001", "BIO-2024-002"]}
-        async with AsyncClient(app=app, base_url=BASE_URL) as client:
+        async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
             resp = await client.post(GOLDEN_URL, json=data, headers=reader_headers)
         assert resp.status_code == status.HTTP_403_FORBIDDEN
 
@@ -427,7 +429,7 @@ class TestGoldenBatchIntegration:
             analyzer = AsyncMock()
             analyzer.identify_golden_batch.return_value = _mock_golden_result()
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(GOLDEN_URL, json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_200_OK
 
@@ -439,7 +441,7 @@ class TestGoldenBatchIntegration:
             analyzer = AsyncMock()
             analyzer.identify_golden_batch.return_value = _mock_golden_result()
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(GOLDEN_URL, json=data, headers=approver_headers)
             assert resp.status_code == status.HTTP_200_OK
 
@@ -451,7 +453,7 @@ class TestGoldenBatchIntegration:
             analyzer = AsyncMock()
             analyzer.identify_golden_batch.side_effect = BatchNotFoundError("BIO-9999-999")
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(GOLDEN_URL, json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_404_NOT_FOUND
 
@@ -459,7 +461,7 @@ class TestGoldenBatchIntegration:
     async def test_golden_batch_validation_too_few(self, analyst_headers):
         """Validation error with fewer than 2 candidates."""
         data = {"candidate_batches": ["BIO-2024-001"]}
-        async with AsyncClient(app=app, base_url=BASE_URL) as client:
+        async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
             resp = await client.post(GOLDEN_URL, json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
@@ -485,7 +487,7 @@ class TestMultivariateAnalysisIntegration:
             analyzer = AsyncMock()
             analyzer.multivariate_analysis.return_value = _mock_mva_result()
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_mva_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_200_OK
             body = resp.json()
@@ -511,7 +513,7 @@ class TestMultivariateAnalysisIntegration:
             analyzer = AsyncMock()
             analyzer.multivariate_analysis.return_value = result
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_mva_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_200_OK
             assert resp.json()["data"]["pls_coefficients"] is not None
@@ -525,7 +527,7 @@ class TestMultivariateAnalysisIntegration:
             analyzer = AsyncMock()
             analyzer.multivariate_analysis.side_effect = BatchNotFoundError(batch_id)
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_mva_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_404_NOT_FOUND
 
@@ -540,7 +542,7 @@ class TestMultivariateAnalysisIntegration:
                 "multivariate analysis", required=20, available=5
             )
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_mva_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
@@ -553,7 +555,7 @@ class TestMultivariateAnalysisIntegration:
             "variables": ["pH", "DO", "temperature"],
             "n_components": 5,
         }
-        async with AsyncClient(app=app, base_url=BASE_URL) as client:
+        async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
             resp = await client.post(_mva_url(batch_id), json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
@@ -585,7 +587,7 @@ class TestDeviationScoreIntegration:
             analyzer = AsyncMock()
             analyzer.calculate_deviation_score.return_value = mock_result
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_deviation_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_200_OK
             body = resp.json()
@@ -601,7 +603,7 @@ class TestDeviationScoreIntegration:
             analyzer = AsyncMock()
             analyzer.calculate_deviation_score.side_effect = BatchNotFoundError(batch_id)
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_deviation_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_404_NOT_FOUND
 
@@ -616,7 +618,7 @@ class TestDeviationScoreIntegration:
                 [batch_id, "BIO-2024-002"], "No overlapping time ranges"
             )
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_deviation_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
@@ -630,7 +632,7 @@ class TestDeviationScoreIntegration:
             analyzer = AsyncMock()
             analyzer.calculate_deviation_score.return_value = mock_result
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_deviation_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_200_OK
             assert resp.json()["data"]["overall_score"] == 0.0
@@ -649,13 +651,13 @@ class TestSPCChartIntegration:
         """Successful SPC chart generation."""
         batch_id = "BIO-2024-001"
         data = {"parameter_name": "pH"}
-        db_key = _spc_db_override(batch_id, n_points=50)
+        _spc_db_override(batch_id, n_points=50)
         try:
             with patch("src.modules.bioprocess.analytics.spc.SPCChartGenerator") as spc_cls:
                 spc = MagicMock()
                 spc.generate_chart.return_value = _mock_spc_result(batch_id)
                 spc_cls.return_value = spc
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(_spc_url(batch_id), json=data, headers=analyst_headers)
                 assert resp.status_code == status.HTTP_200_OK
                 body = resp.json()
@@ -672,9 +674,9 @@ class TestSPCChartIntegration:
         """404 when batch does not exist."""
         batch_id = "BIO-9999-999"
         data = {"parameter_name": "pH"}
-        db_key = _spc_db_override(batch_id, batch_exists=False)
+        _spc_db_override(batch_id, batch_exists=False)
         try:
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_spc_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_404_NOT_FOUND
         finally:
@@ -685,9 +687,9 @@ class TestSPCChartIntegration:
         """422 when fewer than 20 data points."""
         batch_id = "BIO-2024-001"
         data = {"parameter_name": "pH"}
-        db_key = _spc_db_override(batch_id, n_points=10)
+        _spc_db_override(batch_id, n_points=10)
         try:
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_spc_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
         finally:
@@ -706,13 +708,13 @@ class TestSPCChartIntegration:
             control_limits=ControlLimits(ucl=7.5, lcl=6.5, center_line=7.0, sigma=0.167),
             violations=[],
         )
-        db_key = _spc_db_override(batch_id, n_points=50)
+        _spc_db_override(batch_id, n_points=50)
         try:
             with patch("src.modules.bioprocess.analytics.spc.SPCChartGenerator") as spc_cls:
                 spc = MagicMock()
                 spc.generate_chart.return_value = result
                 spc_cls.return_value = spc
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(_spc_url(batch_id), json=data, headers=analyst_headers)
                 assert resp.status_code == status.HTTP_200_OK
                 assert resp.json()["data"]["control_limits"]["ucl"] == 7.5
@@ -738,7 +740,7 @@ class TestCorrelationAnalysisIntegration:
             analyzer = AsyncMock()
             analyzer.compute_correlation_matrix.return_value = _mock_correlation_result()
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_correlation_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_200_OK
             body = resp.json()
@@ -756,7 +758,7 @@ class TestCorrelationAnalysisIntegration:
             analyzer = AsyncMock()
             analyzer.compute_correlation_matrix.side_effect = BatchNotFoundError(batch_id)
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_correlation_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_404_NOT_FOUND
 
@@ -771,7 +773,7 @@ class TestCorrelationAnalysisIntegration:
                 "Correlation analysis", required=30, available=10
             )
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_correlation_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
@@ -785,7 +787,7 @@ class TestCorrelationAnalysisIntegration:
             analyzer = AsyncMock()
             analyzer.compute_correlation_matrix.return_value = result
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_correlation_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_200_OK
             assert resp.json()["data"]["spearman_matrix"] == {}
@@ -800,7 +802,7 @@ class TestCorrelationAnalysisIntegration:
             analyzer = AsyncMock()
             analyzer.compute_correlation_matrix.return_value = result
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_correlation_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_200_OK
             assert resp.json()["data"]["pearson_matrix"] == {}
@@ -825,7 +827,7 @@ class TestAuthenticationIntegration:
             ("POST", _spc_url("BIO-2024-001"), {"parameter_name": "pH"}),
             ("POST", _correlation_url("BIO-2024-001"), {"parameters": ["pH", "DO"]}),
         ]
-        async with AsyncClient(app=app, base_url=BASE_URL) as client:
+        async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
             for method, url, body in endpoints:
                 resp = await client.post(url, json=body)
                 assert resp.status_code == status.HTTP_401_UNAUTHORIZED, f"Expected 401 for {url}"
@@ -844,7 +846,7 @@ class TestAuthenticationIntegration:
             "metrics": ["pH"],
             "alignment_method": "interpolation",
         }
-        async with AsyncClient(app=app, base_url=BASE_URL) as client:
+        async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
             resp = await client.post(COMPARE_URL, json=data, headers=headers)
         assert resp.status_code == status.HTTP_401_UNAUTHORIZED
 
@@ -857,7 +859,7 @@ class TestAuthenticationIntegration:
             "metrics": ["pH"],
             "alignment_method": "interpolation",
         }
-        async with AsyncClient(app=app, base_url=BASE_URL) as client:
+        async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
             resp = await client.post(COMPARE_URL, json=data, headers=headers)
         assert resp.status_code == status.HTTP_401_UNAUTHORIZED
 
@@ -884,7 +886,7 @@ class TestRateLimitIntegration:
             cls.return_value = analyzer
             rl_ctx, limiter = _mock_rate_limiter(allowed=True, count=50)
             try:
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
                 assert resp.status_code == status.HTTP_200_OK
             finally:
@@ -900,10 +902,10 @@ class TestRateLimitIntegration:
         }
         rl_ctx, _ = _mock_rate_limiter(allowed=False, count=100, retry_after=30)
         try:
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_429_TOO_MANY_REQUESTS
-            assert "Rate limit exceeded" in resp.json()["detail"]
+            assert "Rate limit exceeded" in resp.json()["error"]
             assert resp.headers.get("Retry-After") == "30"
         finally:
             rl_ctx.stop()
@@ -926,10 +928,10 @@ class TestErrorResponsesIntegration:
             analyzer = AsyncMock()
             analyzer.multivariate_analysis.side_effect = BatchNotFoundError(batch_id)
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_mva_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_404_NOT_FOUND
-            assert batch_id in resp.json()["detail"]
+            assert batch_id in resp.json()["error"]
 
     @pytest.mark.asyncio
     async def test_422_validation_error_invalid_batch_format(self, analyst_headers):
@@ -939,7 +941,7 @@ class TestErrorResponsesIntegration:
             "metrics": ["pH"],
             "alignment_method": "interpolation",
         }
-        async with AsyncClient(app=app, base_url=BASE_URL) as client:
+        async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
             resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
@@ -954,7 +956,7 @@ class TestErrorResponsesIntegration:
                 "deviation scoring", required=20, available=3
             )
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_deviation_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
@@ -966,7 +968,7 @@ class TestErrorResponsesIntegration:
             analyzer = AsyncMock()
             analyzer.identify_golden_batch.side_effect = RuntimeError("db crash")
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(GOLDEN_URL, json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
 
@@ -979,7 +981,7 @@ class TestErrorResponsesIntegration:
             analyzer = AsyncMock()
             analyzer.compute_correlation_matrix.side_effect = RuntimeError("unexpected")
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_correlation_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
 
@@ -988,13 +990,13 @@ class TestErrorResponsesIntegration:
         """SPC endpoint returns 500 on unexpected error."""
         batch_id = "BIO-2024-001"
         data = {"parameter_name": "pH"}
-        db_key = _spc_db_override(batch_id, n_points=50)
+        _spc_db_override(batch_id, n_points=50)
         try:
             with patch("src.modules.bioprocess.analytics.spc.SPCChartGenerator") as spc_cls:
                 spc = MagicMock()
                 spc.generate_chart.side_effect = RuntimeError("chart crash")
                 spc_cls.return_value = spc
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(_spc_url(batch_id), json=data, headers=analyst_headers)
                 assert resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
         finally:

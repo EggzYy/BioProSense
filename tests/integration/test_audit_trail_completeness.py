@@ -10,15 +10,15 @@ Requirements: 8.1-8.8
 import json
 import pytest
 from datetime import datetime, timedelta, timezone
-from unittest.mock import AsyncMock, MagicMock, patch, call
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pandas as pd
 import plotly.graph_objects as go
 from fastapi import status
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 
 from src.core.auth import create_access_token
-from src.core.audit import AuditLog, AuditLogger, log_audit_event
+from src.core.audit import AuditLog, AuditLogger
 from src.main import app
 from src.modules.bioprocess.analytics.batch_analyzer import (
     ComparisonResult,
@@ -31,6 +31,8 @@ from src.modules.bioprocess.analytics.spc import (
     SPCChartResult,
     SPCViolation,
 )
+
+_transport = ASGITransport(app=app)
 
 # ---------------------------------------------------------------------------
 # Constants & helpers
@@ -220,7 +222,7 @@ class TestAllOperationsCreateAuditEntries:
             rl_ctx, _ = _mock_rate_limiter()
             try:
                 with patch("src.api.v1.bioprocess.AuditLogger") as audit_cls:
-                    async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                    async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                         resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
                     assert resp.status_code == status.HTTP_200_OK
                     # AuditLogger was instantiated for the endpoint
@@ -237,7 +239,7 @@ class TestAllOperationsCreateAuditEntries:
             analyzer.identify_golden_batch.return_value = _mock_golden_result()
             cls.return_value = analyzer
             with patch("src.api.v1.bioprocess.AuditLogger") as audit_cls:
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(GOLDEN_URL, json=data, headers=analyst_headers)
                 assert resp.status_code == status.HTTP_200_OK
                 audit_cls.assert_called_once()
@@ -252,7 +254,7 @@ class TestAllOperationsCreateAuditEntries:
             analyzer.multivariate_analysis.return_value = _mock_mva_result()
             cls.return_value = analyzer
             with patch("src.api.v1.bioprocess.AuditLogger") as audit_cls:
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(_mva_url(batch_id), json=data, headers=analyst_headers)
                 assert resp.status_code == status.HTTP_200_OK
                 audit_cls.assert_called_once()
@@ -268,7 +270,7 @@ class TestAllOperationsCreateAuditEntries:
             analyzer.calculate_deviation_score.return_value = mock_result
             cls.return_value = analyzer
             with patch("src.api.v1.bioprocess.AuditLogger") as audit_cls:
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(_deviation_url(batch_id), json=data, headers=analyst_headers)
                 assert resp.status_code == status.HTTP_200_OK
                 audit_cls.assert_called_once()
@@ -278,14 +280,14 @@ class TestAllOperationsCreateAuditEntries:
         """SPC chart endpoint creates an audit log entry."""
         batch_id = "BIO-2024-001"
         data = {"parameter_name": "pH"}
-        db_key = _spc_db_override(batch_id, n_points=50)
+        _spc_db_override(batch_id, n_points=50)
         try:
             with patch("src.modules.bioprocess.analytics.spc.SPCChartGenerator") as spc_cls:
                 spc = MagicMock()
                 spc.generate_chart.return_value = _mock_spc_result(batch_id)
                 spc_cls.return_value = spc
                 with patch("src.api.v1.bioprocess.AuditLogger") as audit_cls:
-                    async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                    async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                         resp = await client.post(_spc_url(batch_id), json=data, headers=analyst_headers)
                     assert resp.status_code == status.HTTP_200_OK
                     audit_cls.assert_called_once()
@@ -301,7 +303,7 @@ class TestAllOperationsCreateAuditEntries:
             analyzer = AsyncMock()
             analyzer.compute_correlation_matrix.return_value = _mock_correlation_result()
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_correlation_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_200_OK
             # CorrelationAnalyzer is instantiated with user_id for audit

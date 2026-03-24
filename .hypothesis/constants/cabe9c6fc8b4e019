@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\synthetic\models.py
+# hypothesis_version: 6.151.9
+
+[0.0, 1.16e-05, 0.0167, 100, 20000, 'high', 'low', 'max_value', 'min_value', 'normal', 'quality_outcome']

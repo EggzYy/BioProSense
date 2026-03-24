@@ -7,15 +7,17 @@ import logging
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import select, func
+from sqlalchemy.exc import MissingGreenlet
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from src.core.auth import User, get_current_user, require_role
 from src.core.audit import AuditLogger
 from src.core.database import get_db
-from src.models.reporting import ReportRecord, ReportStatus, ReportType
+from src.models.reporting import ReportRecord
 from src.modules.bioprocess.analytics.exceptions import (
     ReportNotFoundError,
 )
@@ -24,7 +26,6 @@ from src.modules.bioprocess.reporting.orchestrator import ReportOrchestrator
 from src.modules.bioprocess.reporting.signature_service import SignatureService
 from src.schemas.reporting import (
     MonthlyDashboardRequest,
-    ReportGenerateRequest,
     ReportResponse,
     SignatureResponse,
     SignReportRequest,
@@ -42,9 +43,23 @@ router = APIRouter(prefix="/reports", tags=["reports"])
 
 def _report_to_response(report: ReportRecord) -> dict:
     """Convert a ReportRecord ORM instance to a serialisable dict."""
+    try:
+        raw_sigs = report.signatures or []
+    except MissingGreenlet:
+        # Safety net: if signatures were not eagerly loaded (e.g. selectinload
+        # was omitted from the query), fall back to an empty list rather than
+        # letting the error propagate as a 500.  The query-layer fix
+        # (selectinload / db.refresh) is the primary defence; this catch is
+        # defence-in-depth.
+        logger.warning(
+            "MissingGreenlet when accessing report.signatures for report %s "
+            "— falling back to empty list. Ensure selectinload is used.",
+            getattr(report, "id", "?"),
+        )
+        raw_sigs = []
     sigs = [
         SignatureResponse.model_validate(s).model_dump(mode="json")
-        for s in (report.signatures or [])
+        for s in raw_sigs
     ]
     return ReportResponse(
         id=report.id,
@@ -63,7 +78,7 @@ def _report_to_response(report: ReportRecord) -> dict:
 async def _get_report_or_404(db: AsyncSession, report_id: str) -> ReportRecord:
     """Fetch a report by ID or raise ReportNotFoundError."""
     result = await db.execute(
-        select(ReportRecord).where(ReportRecord.id == report_id)
+        select(ReportRecord).where(ReportRecord.id == report_id).options(selectinload(ReportRecord.signatures))
     )
     report = result.scalars().first()
     if report is None:
@@ -100,6 +115,7 @@ async def generate_batch_report(
         ip_address=ip_address,
     )
 
+    await db.refresh(report, ["signatures"])
     return {"success": True, "data": _report_to_response(report), "error": None}
 
 
@@ -113,13 +129,20 @@ async def sign_report(
     body: SignReportRequest,
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_role("analyst")),
+    current_user: User = Depends(get_current_user),
 ):
     """Apply an electronic signature to a report (ANALYST or APPROVER role).
 
-    The ``require_role("analyst")`` dependency accepts analysts, approvers,
-    and admins — the SignatureService enforces the exact role/state rules.
+    Both analysts and approvers may sign; the SignatureService enforces
+    the exact role-to-state mapping (analyst signs generated → analyst_signed,
+    approver signs analyst_signed → approved).
     """
+    allowed_roles = {"analyst", "approver", "admin"}
+    if not allowed_roles.intersection(current_user.roles):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Insufficient permissions",
+        )
     ip_address = request.client.host if request.client else None
 
     audit_logger = AuditLogger(db)
@@ -213,6 +236,7 @@ async def list_reports(
     # Paginated results
     offset = (page - 1) * limit
     query = query.order_by(ReportRecord.generated_at.desc()).offset(offset).limit(limit)
+    query = query.options(selectinload(ReportRecord.signatures))
     result = await db.execute(query)
     reports = result.scalars().all()
 
@@ -266,6 +290,7 @@ async def generate_weekly_trend(
     )
 
     report = await orchestrator.generate_weekly_trend(week_start=week_start_dt)
+    await db.refresh(report, ["signatures"])
     return {"success": True, "data": _report_to_response(report), "error": None}
 
 
@@ -292,6 +317,7 @@ async def generate_monthly_dashboard(
     )
 
     report = await orchestrator.generate_monthly_dashboard(year=body.year, month=body.month)
+    await db.refresh(report, ["signatures"])
     return {"success": True, "data": _report_to_response(report), "error": None}
 
 

@@ -14,7 +14,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pandas as pd
 import plotly.graph_objects as go
 from fastapi import status
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 
 from src.core.auth import create_access_token
 from src.main import app
@@ -29,6 +29,8 @@ from src.modules.bioprocess.analytics.spc import (
     SPCChartResult,
     SPCViolation,
 )
+
+_transport = ASGITransport(app=app)
 
 # ---------------------------------------------------------------------------
 # Constants & helpers
@@ -157,7 +159,7 @@ class TestEndToEndWorkflows:
             cls.return_value = analyzer
             rl_ctx = _mock_rate_limiter()
             try:
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(COMPARE_URL, json=request_data, headers=headers)
 
                 assert resp.status_code == status.HTTP_200_OK
@@ -227,7 +229,7 @@ class TestEndToEndWorkflows:
             analyzer = AsyncMock()
             analyzer.identify_golden_batch.return_value = golden_result
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(GOLDEN_URL, json=request_data, headers=headers)
 
         assert resp.status_code == status.HTTP_200_OK
@@ -290,13 +292,13 @@ class TestEndToEndWorkflows:
             batch_id=batch_id,
         )
 
-        db_key = _spc_db_override(batch_id, n_points=50)
+        _spc_db_override(batch_id, n_points=50)
         try:
             with patch("src.modules.bioprocess.analytics.spc.SPCChartGenerator") as spc_cls:
                 spc = MagicMock()
                 spc.generate_chart.return_value = spc_result
                 spc_cls.return_value = spc
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(_spc_url(batch_id), json=request_data, headers=headers)
 
             assert resp.status_code == status.HTTP_200_OK
@@ -358,7 +360,7 @@ class TestEndToEndWorkflows:
             analyzer = AsyncMock()
             analyzer.multivariate_analysis.return_value = mva_result
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_mva_url(batch_id), json=request_data, headers=headers)
 
         assert resp.status_code == status.HTTP_200_OK
@@ -417,7 +419,7 @@ class TestEndToEndWorkflows:
             analyzer = AsyncMock()
             analyzer.compute_correlation_matrix.return_value = corr_result
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(
                     _correlation_url(batch_id), json=request_data, headers=headers
                 )

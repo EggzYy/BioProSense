@@ -12,7 +12,6 @@ Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6
 import re
 from datetime import datetime, timezone
 
-import pytest
 
 from src.models.bioprocess import AuditLog, Batch, ProcessData
 from src.schemas.bioprocess import QualityStatus

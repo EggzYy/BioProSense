@@ -12,8 +12,7 @@ import pytest
 from hypothesis import given, strategies as st, settings, assume
 
 from src.modules.bioprocess.analytics.spc import (
-    SPCChartGenerator,
-    ControlLimits
+    SPCChartGenerator
 )
 
 
@@ -288,7 +287,7 @@ def test_control_limits_with_nan_values(data, nan_indices):
         if limits.sigma > 0:
             assert limits.lcl < limits.center_line < limits.ucl
     
-    except ValueError as e:
+    except ValueError:
         # Only acceptable if all values are NaN
         assert data_with_nan.notna().sum() == 0
 
@@ -668,7 +667,7 @@ def test_violation_detection_with_nan_values(data, nan_indices):
                 # in windows, but the violation logic should handle them correctly
                 pass
     
-    except ValueError as e:
+    except ValueError:
         # Only acceptable if insufficient non-NaN data
         assert data_with_nan.notna().sum() < 20
 

@@ -5,7 +5,7 @@ from functools import wraps
 from typing import Callable
 
 import redis.asyncio as redis
-from fastapi import HTTPException, Request, status
+from fastapi import HTTPException, status
 
 from src.core.config import get_settings
 

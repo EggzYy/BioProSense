@@ -144,7 +144,7 @@ class SPCChartGenerator:
             - All rule numbers are in [1, 8]
             - All severities are in {'critical', 'warning', 'info'}
         """
-        violations = []
+        violations: list[SPCViolation] = []
         
         # Convert data to numpy array for easier indexing
         values = data.values

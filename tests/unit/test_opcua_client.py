@@ -1,7 +1,6 @@
 """Unit tests for the OPC-UA client."""
 
 import asyncio
-from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest

@@ -15,10 +15,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Optional
 
-import numpy as np
 import pandas as pd
-from sklearn.decomposition import IncrementalPCA
-from sklearn.preprocessing import StandardScaler
 
 if TYPE_CHECKING:
     from src.modules.bioprocess.analytics.batch_analyzer import BatchAnalyzer

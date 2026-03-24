@@ -1,0 +1,4 @@
+# file: D:\coo2\src\models\bioprocess.py
+# hypothesis_version: 6.151.9
+
+[100, 'Batch', 'FALSE', 'NOW()', 'ProcessData', 'batch', 'batch_id', 'batches', 'batches.batch_id', 'idx_pd_batch_time', 'idx_pd_param_time', 'noload', 'parameter_name', 'pending', 'process_data', 'time']

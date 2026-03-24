@@ -1,0 +1,4 @@
+# file: D:\coo2\src\core\csrf.py
+# hypothesis_version: 6.151.9
+
+['/', '/api/v1/', '/docs', '/health', '/openapi.json', '/redoc', '/token', 'CSRFError', 'DELETE', 'PATCH', 'POST', 'PUT', 'csrf_token', 'data', 'error', 'error_type', 'https', 'lax', 'success', 'x-csrf-token']

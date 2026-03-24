@@ -13,7 +13,7 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-BATCH_ID_RE = re.compile(r"^[A-Z]{3}-\d{4}-\d{3}$")
+BATCH_ID_RE = re.compile(r"^[A-Z][A-Z0-9_-]{2,}(-[A-Za-z0-9_]+)+$")
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
 
 
@@ -34,7 +34,7 @@ class FeatureVector(BaseModel):
     """Engineered features for a single batch at a specific prediction day.
 
     Validation rules (Req 7.1, 7.2, 7.3):
-    - batch_id must match [A-Z]{3}-\\d{4}-\\d{3}
+    - batch_id must start with an uppercase letter followed by alphanumeric/dash segments
     - prediction_day must be in [1, 14]
     - All feature values must be finite (no NaN, inf, -inf)
     """
@@ -50,8 +50,8 @@ class FeatureVector(BaseModel):
     def validate_batch_id(cls, v: str) -> str:
         if not BATCH_ID_RE.match(v):
             raise ValueError(
-                f"Invalid batch_id '{v}'. Expected format: ABC-1234-001 "
-                r"([A-Z]{3}-\d{4}-\d{3})"
+                f"Invalid batch_id '{v}'. Expected format: uppercase start with "
+                "dash-separated segments (e.g. 'BIO-2024-001' or 'SYN-FAC-001-20260315-12345')"
             )
         return v
 

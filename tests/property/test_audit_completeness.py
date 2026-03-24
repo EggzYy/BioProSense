@@ -17,7 +17,7 @@ from hypothesis import HealthCheck, given, settings, strategies as st
 
 from src.core.audit import AuditLogger, calculate_checksum
 from src.core.auth import Role, User
-from src.models.reporting import ReportRecord, ReportStatus, SignatureRole
+from src.models.reporting import ReportRecord, ReportStatus
 from src.modules.bioprocess.reporting.data_integrity import DataIntegrityVerifier
 from src.modules.bioprocess.reporting.orchestrator import ReportOrchestrator
 from src.modules.bioprocess.reporting.signature_service import SignatureService
@@ -169,7 +169,7 @@ class TestAuditCompleteness:
             report = await orchestrator.generate_batch_report(bid, user_id=analyst_name, ip_address=ip)
 
         # Verify generation audit entries
-        gen_actions = [c.kwargs.get("action") or c.args[0] if c.args else c.kwargs.get("action")
+        [c.kwargs.get("action") or c.args[0] if c.args else c.kwargs.get("action")
                        for c in gen_audit.create_entry.call_args_list]
         # Flatten: check via kwargs since create_entry uses keyword args
         gen_actions_kw = [c.kwargs["action"] for c in gen_audit.create_entry.call_args_list]

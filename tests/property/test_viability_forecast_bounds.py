@@ -22,7 +22,6 @@ from src.modules.bioprocess.models.viability_trajectory import (
     ViabilityTrajectoryModel,
     _INPUT_PARAMETERS,
     _LOOKBACK_HOURS,
-    _NUM_FEATURES,
 )
 
 # Strategy: forecast_hours in [1, 48] per Req 4.1

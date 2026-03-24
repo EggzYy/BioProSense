@@ -1,0 +1,4 @@
+# file: D:\coo2\src\main.py
+# hypothesis_version: 6.151.9
+
+['*', '/docs', '/health', '/openapi.json', '/redoc', '0.1.0', '1; mode=block', 'AlignmentError', 'BatchNotFoundError', 'DENY', 'DataIntegrityError', 'GenerationError', 'HTTPException', 'InternalServerError', 'OutlierInputError', 'Permissions-Policy', 'PersistenceError', 'Referrer-Policy', 'ReportNotFoundError', 'ValidationError', 'X-Frame-Options', 'X-XSS-Protection', 'attempts', 'available', 'batch_id', 'batch_ids', 'context', 'data', 'development', 'error', 'error_type', 'field', 'headers', 'nosniff', 'ok', 'operation', 'parameter', 'reason', 'report_id', 'required', 'scenario', 'seed', 'status', 'success', 'system', 'valid_parameters']

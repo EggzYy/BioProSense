@@ -8,9 +8,7 @@ of time-series alignment functions across randomly generated inputs.
 
 import numpy as np
 import pandas as pd
-import pytest
 from hypothesis import given, strategies as st, settings, assume
-from hypothesis.extra.pandas import column, data_frames, range_indexes
 
 from src.modules.bioprocess.analytics.timeseries_utils import TimeSeriesUtils
 
@@ -168,7 +166,7 @@ def test_alignment_preserves_time_bounds(dataframes):
                 assert df['time'].min() == original_min, "Original dataframe was modified"
                 assert df['time'].max() == original_max, "Original dataframe was modified"
         
-        except ValueError as e:
+        except ValueError:
             # Some random data combinations may be invalid, skip those
             assume(False)
 
@@ -220,7 +218,7 @@ def test_alignment_no_extrapolation_in_values(dataframes):
                             assert aligned_max <= original_max + tolerance, \
                                 f"Interpolated values {aligned_max} above original max {original_max}"
         
-        except ValueError as e:
+        except ValueError:
             # Some random data combinations may be invalid, skip those
             assume(False)
 
@@ -259,7 +257,7 @@ def test_dtw_alignment_preserves_reference_length(series):
         # Property 4: Original series remain unmodified
         assert len(series) == len(target_series), "Original series were modified"
     
-    except ValueError as e:
+    except ValueError:
         # Some edge cases may be invalid
         assume(False)
 
@@ -296,7 +294,7 @@ def test_dtw_with_window_constraint(series, window_size):
         # Property 2: Aligned length should not exceed reference
         assert len(aligned) <= len(series), "Aligned series too long"
     
-    except ValueError as e:
+    except ValueError:
         # Some window sizes may be too restrictive
         assume(False)
 
@@ -334,5 +332,5 @@ def test_single_dataframe_alignment_is_identity(dataframes):
             assert np.allclose(original_values, aligned_values, rtol=1e-10, atol=1e-10), \
                 f"Values changed for column {param_col}"
     
-    except ValueError as e:
+    except ValueError:
         assume(False)

@@ -36,15 +36,19 @@ class RedisCache:
     # ------------------------------------------------------------------
 
     async def connect(self) -> None:
-        """Establish connection to Redis."""
+        """Establish connection to Redis with connection pooling."""
         try:
-            self._client = aioredis.from_url(
+            settings = get_settings()
+            pool: aioredis.ConnectionPool = aioredis.ConnectionPool.from_url(
                 self._redis_url,
+                max_connections=settings.redis_max_connections,
                 decode_responses=True,
                 socket_connect_timeout=2,
+                socket_timeout=settings.redis_socket_timeout,
             )
+            self._client = aioredis.Redis(connection_pool=pool)
             await self._client.ping()
-            logger.info("Redis cache connected at %s", self._redis_url)
+            logger.info("Redis cache connected at %s (pool_size=%d)", self._redis_url, settings.redis_max_connections)
         except Exception:
             logger.warning("Redis unavailable at %s – caching disabled", self._redis_url)
             self._client = None
@@ -53,7 +57,7 @@ class RedisCache:
         """Close the Redis connection."""
         if self._client is not None:
             try:
-                await self._client.aclose()
+                await self._client.aclose()  # type: ignore[union-attr]
             except Exception:
                 pass
             finally:

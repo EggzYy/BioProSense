@@ -1,6 +1,5 @@
 """Unit tests for rate limiting functionality."""
 
-import asyncio
 import time
 from unittest.mock import AsyncMock, MagicMock, patch
 

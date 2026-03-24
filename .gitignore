@@ -58,3 +58,26 @@ mlflow_data/
 # OS
 .DS_Store
 Thumbs.db
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+
+#Others
+.env
+.claude/
+.kiro/
+.agents/
+CLAUDE.md
+BioproSenseCodeSpecs.md
+BioproSenseFrameworkSpecs.md
+clean_requirements.txt
+knowledge.md
+Module_1_PLAN.md
+Module_1_TASKS.md
+PLAN.md
+TASKS.md
+test_output.txt
+*.mcp
+.claude-flow/

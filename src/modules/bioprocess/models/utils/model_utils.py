@@ -5,6 +5,7 @@ Requirement: 9.1, 9.2
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from typing import Any
@@ -20,15 +21,27 @@ _model_cache: dict[str, tuple[Any, str | None]] = {}
 DEFAULT_BACKOFF_DELAYS = [1.0, 2.0, 4.0]
 
 
+class ModelLoadError(Exception):
+    """Raised when an MLflow model cannot be loaded after all retries."""
+
+    def __init__(self, model_uri: str, attempts: int, cause: Exception | None = None):
+        self.model_uri = model_uri
+        self.attempts = attempts
+        self.cause = cause
+        super().__init__(
+            f"Failed to load model '{model_uri}' after {attempts} attempts"
+        )
+
+
 def load_model(
     model_uri: str,
     backoff_delays: list[float] | None = None,
 ) -> Any:
-    """Load an MLflow model with retry and in-memory caching.
+    """Load an MLflow model with retry and in-memory caching (sync version).
 
     On success the model is cached so subsequent calls return instantly.
     On failure after all retries, falls back to the cached version if one
-    exists; otherwise raises the last exception.
+    exists; otherwise raises ``ModelLoadError``.
 
     Args:
         model_uri: MLflow model URI (e.g. ``models:/TiterPredictor/Production``).
@@ -38,7 +51,7 @@ def load_model(
         Loaded MLflow model object.
 
     Raises:
-        Exception: If loading fails and no cached version is available.
+        ModelLoadError: If loading fails and no cached version is available.
     """
     delays = backoff_delays or DEFAULT_BACKOFF_DELAYS
     max_attempts = len(delays) + 1
@@ -84,7 +97,22 @@ def load_model(
         )
         return cached_model
 
-    raise last_exc  # type: ignore[misc]
+    raise ModelLoadError(model_uri, max_attempts, last_exc)
+
+
+async def async_load_model(
+    model_uri: str,
+    backoff_delays: list[float] | None = None,
+) -> Any:
+    """Async-safe wrapper around :func:`load_model`.
+
+    Runs the blocking MLflow load in a thread executor so the event loop
+    is not blocked during retries.
+    """
+    loop = asyncio.get_running_loop()
+    return await loop.run_in_executor(
+        None, load_model, model_uri, backoff_delays,
+    )
 
 
 def get_cached_model(model_uri: str) -> Any | None:

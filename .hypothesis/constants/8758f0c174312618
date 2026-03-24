@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\synthetic\streaming.py
+# hypothesis_version: 6.151.9
+
+[1.0, 30.0, '%', '1e6 cells/mL', 'DCW', 'DO', 'Stopped stream %s', 'VCD', 'batch_id', 'cancel_event', 'checksum', 'config', 'current_day', 'current_index', 'data_points_sent', 'data_source', 'day', 'db_session', 'emitter', 'g/L', 'glucose', 'in_progress', 'index', 'is_active', 'lactate', 'n_points', 'normal', 'pH', 'param_names', 'parameter', 'parameter_name', 'parameter_value', 'parameters', 'start_time', 'synthetic_stream', 'task', 'temperature', 'time', 'timeseries_data', 'timestamp', 'timestamps', 'titer', 'total_points', 'unit', 'value', '°C']

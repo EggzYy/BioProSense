@@ -1,0 +1,4 @@
+# file: D:\coo2\src\api\v1\synthetic.py
+# hypothesis_version: 6.151.9
+
+['/batches', '/batches/bulk', '/batches/{batch_id}', '/scenarios', '/stream/start', '/stream/stop', '/synthetic', 'General testing', 'admin', 'analyst', 'batch_id', 'contamination', 'current_day', 'data', 'data_points_sent', 'deleted', 'equipment_failure', 'error', 'golden', 'is_active', 'normal', 'optimization', 'spc_violation', 'status', 'stopped', 'streaming', 'success', 'synthetic']

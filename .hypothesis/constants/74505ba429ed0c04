@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\models\train_titer.py
+# hypothesis_version: 6.151.9
+
+[0.0, 0.001, 0.01, 0.2, 0.3, 0.6, 0.85, 1.0, 10.0, 100, 500, 'TiterPredictor', '[', '[]', ']', 'best_params', 'checksum', 'colsample_bytree', 'configs', 'eval_metric', 'final_titer_g_l', 'gamma', 'hyperparameters', 'learning_rate', 'max_depth', 'maximize', 'min_child_weight', 'mlflow_run_id', 'model', 'n_estimators', 'n_trials', 'objective', 'r2', 'random_state', 'reg:squarederror', 'reg_alpha', 'reg_lambda', 'registered', 'rmse', 'shap_values.npy', 'subsample', 'test_size', 'titer-final-model', 'titer-tuning', 'titer_predictor.yaml', 'training_rows', 'utf-8', 'w', '|']

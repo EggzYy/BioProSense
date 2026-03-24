@@ -249,7 +249,7 @@ def train_downstream_model(
         # Log the model to MLflow
         mlflow.lightgbm.log_model(
             final_model,
-            artifact_path="model",
+            name="model",
             input_example=X_val.iloc[:1],
         )
 

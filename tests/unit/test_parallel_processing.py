@@ -22,7 +22,6 @@ from src.modules.bioprocess.analytics.batch_analyzer import (
 )
 from src.modules.bioprocess.analytics.exceptions import (
     BatchNotFoundError,
-    InsufficientDataError,
 )
 from src.modules.bioprocess.analytics.parallel import (
     DEFAULT_MAX_WORKERS,
@@ -390,7 +389,7 @@ class TestThreadPoolExecutor:
         import pandas as pd
 
         # Create a simple aligned DataFrame
-        data = pd.DataFrame({
+        pd.DataFrame({
             "pH_BIO-2024-001": [7.0, 7.1, 7.2],
             "pH_BIO-2024-002": [7.05, 7.15, 7.25],
             "pH_BIO-2024-003": [6.9, 7.0, 7.1],

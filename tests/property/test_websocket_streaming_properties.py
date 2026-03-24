@@ -10,9 +10,8 @@
 
 from __future__ import annotations
 
-import json
 from datetime import datetime, timezone
-from unittest.mock import MagicMock, patch, AsyncMock
+from unittest.mock import MagicMock, patch
 from types import SimpleNamespace
 
 import pytest
@@ -158,7 +157,7 @@ class TestWebSocketMessageFiltering:
             # then close. No messages should have been sent to us.
             with client.websocket_connect(
                 WS_URL.format(bioreactor_id=target_id) + f"?token={token}"
-            ) as ws:
+            ):
                 # The endpoint will poll once (messages don't match), then poll
                 # again (empty). We just close immediately — if any message had
                 # been forwarded it would be in the WebSocket buffer.

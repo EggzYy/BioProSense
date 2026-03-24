@@ -14,7 +14,7 @@ import pytest
 import numpy as np
 from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
-from hypothesis import given, strategies as st, settings, assume
+from hypothesis import given, strategies as st, settings
 
 from src.modules.bioprocess.analytics.batch_analyzer import BatchAnalyzer, MVAResults
 from src.models.bioprocess import Batch, ProcessData

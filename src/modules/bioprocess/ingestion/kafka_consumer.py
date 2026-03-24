@@ -11,13 +11,11 @@ Malformed or out-of-range messages are routed to the dead-letter queue
 import asyncio
 import json
 import logging
-from collections.abc import Callable
 from datetime import datetime, timezone
 
 from kafka import KafkaConsumer as _KafkaConsumer, KafkaProducer as _KafkaProducer
 from kafka.errors import KafkaError
 from pydantic import ValidationError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.audit import compute_sha256
 from src.core.config import get_settings
@@ -72,12 +70,17 @@ class SensorDataConsumer:
             enable_auto_commit=False,
             value_deserializer=_json_deserializer,
             max_poll_records=batch_size,
+            connections_max_idle_ms=9 * 60_000,
+            request_timeout_ms=30_000,
+            fetch_max_bytes=1048576,
         )
 
         self._dlq_producer = _KafkaProducer(
             bootstrap_servers=servers,
             value_serializer=_json_serializer,
             acks="all",
+            connections_max_idle_ms=9 * 60_000,
+            linger_ms=5,
         )
 
         self._running = False

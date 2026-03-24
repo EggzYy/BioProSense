@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\ingestion\kafka_producer.py
+# hypothesis_version: 6.151.9
+
+[5.0, 10.0, 16384, 60000, ',', 'all', 'json', 'utf-8']

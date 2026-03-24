@@ -47,7 +47,7 @@ def mlflow_objective_wrapper(
 
     def _wrapped(trial: optuna.Trial) -> float:
         run_name = f"trial-{trial.number}"
-        with mlflow.start_run(run_name=run_name, nested=True) as child_run:
+        with mlflow.start_run(run_name=run_name, nested=True):
             try:
                 value = objective_fn(trial)
             except optuna.TrialPruned:

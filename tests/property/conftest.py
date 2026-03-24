@@ -11,7 +11,7 @@ import pytest
 from src.modules.bioprocess.models.feature_engineering import FeatureEngineer
 
 
-BATCH_ID_RE = re.compile(r"^[A-Z]{3}-\d{4}-\d{3}$")
+BATCH_ID_RE = re.compile(r"^[A-Z][A-Z0-9_-]{2,}(-[A-Za-z0-9_]+)+$")
 
 # Default 8 critical parameters used by FeatureEngineer
 DEFAULT_PARAMETERS = [
@@ -34,7 +34,7 @@ def _make_batch(batch_id: str = "ABC-1234-001"):
 
 
 def _make_process_rows(
-    batch: Batch,
+    batch,
     up_to_day: int,
     params: list[str],
     points_per_day: int = 24,
@@ -59,7 +59,7 @@ def _make_process_rows(
 
 
 def build_mock_session(
-    batch: Batch,
+    batch,
     process_rows: dict[str, list],
     params: list[str],
 ):

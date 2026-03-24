@@ -1,0 +1,4 @@
+# file: D:\coo2\src\schemas\audit.py
+# hypothesis_version: 6.151.9
+
+[100, 'Action type', 'Additional details', 'Entity identifier', 'Entity type', 'export_csv', 'export_excel', 'print_view']

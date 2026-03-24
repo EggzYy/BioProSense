@@ -8,7 +8,7 @@ Validates: Requirements 1.4, 1.5, 1.8
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import pytest
 from hypothesis import given, settings, HealthCheck

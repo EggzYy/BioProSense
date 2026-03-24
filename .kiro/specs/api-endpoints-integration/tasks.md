@@ -202,7 +202,7 @@ Replace stub REST endpoints in `src/api/v1/bioprocess.py` with full database-bac
     - **Property 25: Report download content type** — successful download has Content-Type application/pdf; missing file returns 404
     - **Validates: Requirements 19.1, 19.3**
 
-- [ ] 6. Checkpoint — Ensure all reporting endpoint tests pass
+- [x] 6. Checkpoint — Ensure all reporting endpoint tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 7. Implement WebSocket real-time streaming
@@ -221,7 +221,7 @@ Replace stub REST endpoints in `src/api/v1/bioprocess.py` with full database-bac
     - **Property 12: WebSocket invalid token rejection** — missing/invalid JWT closes with code 1008
     - **Validates: Requirements 5.2, 5.5**
 
-- [-] 8. Wire JWT authentication across all routes
+- [x] 8. Wire JWT authentication across all routes
   - [x] 8.1 Add auth dependencies to all endpoints in `src/api/v1/bioprocess.py`
     - Add `Depends(get_current_user)` to all GET endpoints (reader-level)
     - Add `Depends(require_role("analyst"))` to all POST prediction and report generation endpoints
@@ -229,35 +229,35 @@ Replace stub REST endpoints in `src/api/v1/bioprocess.py` with full database-bac
     - Verify `/health` remains unauthenticated
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6_
 
-  - [ ] 8.2 Write property tests for authentication and RBAC
+  - [x] 8.2 Write property tests for authentication and RBAC
     - **Property 13: Authentication enforcement** — all endpoints except /health return 401 without token
     - **Property 14: Role-based access control** — reader can GET but not POST predictions; analyst can POST; approver can sign
     - **Validates: Requirements 6.1, 6.2, 6.3, 6.4, 6.5**
 
-- [ ] 9. Ensure envelope response format consistency
-  - [ ] 9.1 Verify all endpoints return standard Envelope_Response format
+- [x] 9. Ensure envelope response format consistency
+  - [x] 9.1 Verify all endpoints return standard Envelope_Response format
     - Confirm success responses use `{"success": true, "data": ...}` format
     - Confirm error responses use `{"success": false, "error": ..., "error_type": ...}` format
     - Verify centralized exception handlers in `src/main.py` cover BatchNotFoundError, InsufficientDataError, ReportNotFoundError, InvalidSignatureStateError, DuplicateSignatureError, DataIntegrityError
     - Add any missing exception handlers
     - _Requirements: 7.1, 7.2, 7.3, 7.4_
 
-  - [ ] 9.2 Write property test for envelope response format
+  - [x] 9.2 Write property test for envelope response format
     - **Property 15: Envelope response format consistency** — all success responses have success=true+data, all errors have success=false+error+error_type
     - **Validates: Requirements 7.1, 7.2**
 
-- [ ] 10. Checkpoint — Ensure all unit and property tests pass
+- [x] 10. Checkpoint — Ensure all unit and property tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 11. Write integration tests
-  - [ ] 11.1 Create test fixtures and database seeding in `tests/integration/conftest.py`
+- [x] 11. Write integration tests
+  - [x] 11.1 Create test fixtures and database seeding in `tests/integration/conftest.py`
     - Seed 5 fixture batches with varying quality statuses (3 released, 1 rejected, 1 pending/in-progress)
     - Seed 14 days of hourly process data across pH, DO, temperature parameters per batch
     - Create auth fixtures for reader, analyst, and approver roles
     - Set up httpx.AsyncClient with FastAPI TestClient
     - _Requirements: 9.5_
 
-  - [ ] 11.2 Write integration tests for batch CRUD endpoints in `tests/integration/test_api_batches.py`
+  - [x] 11.2 Write integration tests for batch CRUD endpoints in `tests/integration/test_api_batches.py`
     - Test list_batches with filters and pagination against real DB
     - Test get_batch_details returns parameter_summary with correct stats
     - Test compare_batch with auto golden batch and explicit references
@@ -265,7 +265,7 @@ Replace stub REST endpoints in `src/api/v1/bioprocess.py` with full database-bac
     - Verify response payloads conform to Pydantic schemas via model_validate()
     - _Requirements: 9.1, 9.2, 9.3_
 
-  - [ ] 11.3 Write integration tests for all prediction endpoints in `tests/integration/test_api_predictions.py`
+  - [x] 11.3 Write integration tests for all prediction endpoints in `tests/integration/test_api_predictions.py`
     - Test predict_titer returns valid response with seeded data
     - Test predict_viability returns forecast with alert fields
     - Test classify_impurity returns classification and confidence
@@ -275,7 +275,7 @@ Replace stub REST endpoints in `src/api/v1/bioprocess.py` with full database-bac
     - Verify audit log entries created for each prediction
     - _Requirements: 9.1, 9.2, 9.3_
 
-  - [ ] 11.4 Write integration tests for reporting endpoints in `tests/integration/test_api_reports.py`
+  - [x] 11.4 Write integration tests for reporting endpoints in `tests/integration/test_api_reports.py`
     - Test generate_batch_report produces ReportRecord with status "generated"
     - Test generate_weekly_trend and generate_monthly_dashboard
     - Test electronic signature workflow: analyst sign → approver sign → status "approved"
@@ -285,7 +285,7 @@ Replace stub REST endpoints in `src/api/v1/bioprocess.py` with full database-bac
     - Test 404 for missing report, 422 for wrong signature state, 409 for duplicate signature
     - _Requirements: 9.1, 9.2, 9.3_
 
-  - [ ] 11.5 Write integration tests for auth enforcement in `tests/integration/test_api_auth.py`
+  - [x] 11.5 Write integration tests for auth enforcement in `tests/integration/test_api_auth.py`
     - Test all endpoints return 401 without token
     - Test reader can access GET endpoints but not POST prediction/report endpoints (403)
     - Test analyst can access POST prediction and report endpoints
@@ -293,13 +293,13 @@ Replace stub REST endpoints in `src/api/v1/bioprocess.py` with full database-bac
     - Verify /health is accessible without auth
     - _Requirements: 9.4_
 
-  - [ ] 11.6 Write integration test for WebSocket streaming in `tests/integration/test_api_websocket.py`
+  - [x] 11.6 Write integration test for WebSocket streaming in `tests/integration/test_api_websocket.py`
     - Test WebSocket connects with valid token and receives sensor data
     - Test WebSocket rejects invalid token with close code 1008
     - Test ping frames are sent periodically
     - _Requirements: 9.2_
 
-- [ ] 12. Final checkpoint — Ensure all tests pass and coverage ≥80%
+- [x] 12. Final checkpoint — Ensure all tests (integration, performance, property, unit, ...) pass and coverage ≥80%
   - Ensure all tests pass, ask the user if questions arise.
   - Run `poetry run pytest tests/ --cov=src/api --cov-report=term-missing` and verify ≥80% coverage on `src/api/` package
   - _Requirements: 9.1_

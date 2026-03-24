@@ -10,7 +10,7 @@ Requirements: 8.1, 8.2, 8.4, 9.4, 10.7
 from __future__ import annotations
 
 import hashlib
-from unittest.mock import MagicMock, patch, call
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pandas as pd

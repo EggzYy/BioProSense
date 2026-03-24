@@ -9,7 +9,7 @@ any mismatch → DataIntegrityError raised, no report generated.
 
 from datetime import datetime, timezone
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from hypothesis import given, settings, strategies as st

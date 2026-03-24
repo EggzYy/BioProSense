@@ -7,7 +7,7 @@ to the predictive audit log.
 Requirements: 10.3
 """
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -111,7 +111,7 @@ class TestPromotionSuccess:
     async def test_logs_promotion_to_audit_log(
         self, mock_mlflow_client, mock_db_session
     ):
-        entry = await promote_model_to_production(
+        await promote_model_to_production(
             user_id="analyst-42",
             reason="Passed validation suite",
             model_name="TiterPredictor",
@@ -147,7 +147,7 @@ class TestPromotionSuccess:
     async def test_ip_address_forwarded(
         self, mock_mlflow_client, mock_db_session
     ):
-        entry = await promote_model_to_production(
+        await promote_model_to_production(
             user_id="analyst-42",
             reason="Approved",
             model_name="TiterPredictor",
@@ -163,7 +163,7 @@ class TestPromotionSuccess:
     async def test_promotion_details_in_prediction_result(
         self, mock_mlflow_client, mock_db_session
     ):
-        entry = await promote_model_to_production(
+        await promote_model_to_production(
             user_id="analyst-42",
             reason="Approved",
             model_name="TiterPredictor",

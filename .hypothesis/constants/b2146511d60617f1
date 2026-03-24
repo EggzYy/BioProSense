@@ -1,0 +1,4 @@
+# file: D:\coo2\src\api\v1\audit.py
+# hypothesis_version: 6.151.9
+
+[200, '/audit', '/events', '/events/{event_id}', 'Filter by action', 'Filter by user ID', 'admin', 'audit', 'data', 'error', 'json', 'limit', 'meta', 'page', 'success', 'total']

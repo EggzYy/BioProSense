@@ -12,12 +12,12 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from types import SimpleNamespace
-from unittest.mock import MagicMock, call
+from unittest.mock import MagicMock
 
 import pytest
 from hypothesis import HealthCheck, given, settings, strategies as st
 
-from src.modules.bioprocess.analytics.spc import ControlLimits, SPCChartResult, SPCViolation
+from src.modules.bioprocess.analytics.spc import ControlLimits, SPCChartResult
 from src.modules.bioprocess.reporting.batch_report import BatchReportGenerator, SPC_MIN_DATA_POINTS
 from src.schemas.reporting import BatchReportContext
 

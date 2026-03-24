@@ -13,8 +13,6 @@ analyst signature.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -22,7 +20,6 @@ from hypothesis import HealthCheck, given, settings, strategies as st
 
 from src.core.auth import Role, User
 from src.models.reporting import (
-    ElectronicSignature,
     ReportRecord,
     ReportStatus,
     SignatureRole,

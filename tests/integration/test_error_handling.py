@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi import status
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.exc import OperationalError
 
 from src.core.auth import create_access_token
@@ -29,6 +29,8 @@ from src.modules.bioprocess.analytics.exceptions import (
     InsufficientDataError,
     InvalidParameterError,
 )
+
+_transport = ASGITransport(app=app)
 
 # ---------------------------------------------------------------------------
 # Constants & helpers
@@ -117,10 +119,10 @@ class TestBatchNotFoundErrors:
                 analyzer = AsyncMock()
                 analyzer.compare_batches.side_effect = BatchNotFoundError("BIO-9999-001")
                 cls.return_value = analyzer
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_404_NOT_FOUND
-            assert "BIO-9999-001" in resp.json()["detail"]
+            assert "BIO-9999-001" in resp.json()["error"]
         finally:
             rl_ctx.stop()
 
@@ -132,10 +134,10 @@ class TestBatchNotFoundErrors:
             analyzer = AsyncMock()
             analyzer.identify_golden_batch.side_effect = BatchNotFoundError("BIO-9999-001")
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(GOLDEN_URL, json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_404_NOT_FOUND
-        assert "BIO-9999-001" in resp.json()["detail"]
+        assert "BIO-9999-001" in resp.json()["error"]
 
     @pytest.mark.asyncio
     async def test_mva_batch_not_found(self, analyst_headers):
@@ -146,10 +148,10 @@ class TestBatchNotFoundErrors:
             analyzer = AsyncMock()
             analyzer.multivariate_analysis.side_effect = BatchNotFoundError(batch_id)
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_mva_url(batch_id), json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_404_NOT_FOUND
-        assert batch_id in resp.json()["detail"]
+        assert batch_id in resp.json()["error"]
 
     @pytest.mark.asyncio
     async def test_deviation_batch_not_found(self, analyst_headers):
@@ -160,19 +162,19 @@ class TestBatchNotFoundErrors:
             analyzer = AsyncMock()
             analyzer.calculate_deviation_score.side_effect = BatchNotFoundError(batch_id)
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_deviation_url(batch_id), json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_404_NOT_FOUND
-        assert batch_id in resp.json()["detail"]
+        assert batch_id in resp.json()["error"]
 
     @pytest.mark.asyncio
     async def test_spc_batch_not_found(self, analyst_headers):
         """SPC endpoint returns 404 for non-existent batch."""
         batch_id = "BIO-9999-001"
         data = {"parameter_name": "pH"}
-        db_key = _spc_db_override(batch_id, batch_exists=False)
+        _spc_db_override(batch_id, batch_exists=False)
         try:
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_spc_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_404_NOT_FOUND
         finally:
@@ -187,7 +189,7 @@ class TestBatchNotFoundErrors:
             analyzer = AsyncMock()
             analyzer.compute_correlation_matrix.side_effect = BatchNotFoundError(batch_id)
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_correlation_url(batch_id), json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_404_NOT_FOUND
 
@@ -216,11 +218,11 @@ class TestInsufficientDataErrors:
                     "batch comparison", required=20, available=5
                 )
                 cls.return_value = analyzer
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-            assert "20" in resp.json()["detail"]
-            assert "5" in resp.json()["detail"]
+            assert "20" in resp.json()["error"]
+            assert "5" in resp.json()["error"]
         finally:
             rl_ctx.stop()
 
@@ -235,10 +237,10 @@ class TestInsufficientDataErrors:
                 "PCA analysis", required=10, available=3
             )
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_mva_url(batch_id), json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-        assert "10" in resp.json()["detail"]
+        assert "10" in resp.json()["error"]
 
     @pytest.mark.asyncio
     async def test_deviation_insufficient_data(self, analyst_headers):
@@ -251,7 +253,7 @@ class TestInsufficientDataErrors:
                 "deviation scoring", required=20, available=3
             )
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_deviation_url(batch_id), json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
@@ -260,12 +262,12 @@ class TestInsufficientDataErrors:
         """SPC endpoint returns 422 when fewer than 20 data points."""
         batch_id = "BIO-2024-001"
         data = {"parameter_name": "pH"}
-        db_key = _spc_db_override(batch_id, n_points=5)
+        _spc_db_override(batch_id, n_points=5)
         try:
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_spc_url(batch_id), json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-            assert "20" in resp.json()["detail"]
+            assert "20" in resp.json()["error"]
         finally:
             app.dependency_overrides.clear()
 
@@ -280,7 +282,7 @@ class TestInsufficientDataErrors:
                 "correlation analysis", required=30, available=10
             )
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_correlation_url(batch_id), json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
@@ -309,10 +311,10 @@ class TestDataIntegrityErrors:
                     "BIO-2024-001", "pH", "2024-01-01T00:00:00"
                 )
                 cls.return_value = analyzer
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
-            assert "integrity" in resp.json()["detail"].lower()
+            assert "integrity" in resp.json()["error"].lower()
         finally:
             rl_ctx.stop()
 
@@ -327,10 +329,10 @@ class TestDataIntegrityErrors:
                 "BIO-2024-001", "DO", "2024-01-01T12:00:00"
             )
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_mva_url(batch_id), json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
-        assert "integrity" in resp.json()["detail"].lower()
+        assert "integrity" in resp.json()["error"].lower()
 
     @pytest.mark.asyncio
     async def test_deviation_data_integrity_error(self, analyst_headers):
@@ -343,7 +345,7 @@ class TestDataIntegrityErrors:
                 "BIO-2024-001", "temperature", "2024-01-02T00:00:00"
             )
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_deviation_url(batch_id), json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
 
@@ -373,10 +375,10 @@ class TestAlignmentErrors:
                     "No overlapping time ranges between batches",
                 )
                 cls.return_value = analyzer
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-            assert "overlapping" in resp.json()["detail"].lower()
+            assert "overlapping" in resp.json()["error"].lower()
         finally:
             rl_ctx.stop()
 
@@ -392,10 +394,10 @@ class TestAlignmentErrors:
                 "Incompatible sampling frequencies",
             )
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_deviation_url(batch_id), json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-        assert "sampling" in resp.json()["detail"].lower()
+        assert "sampling" in resp.json()["error"].lower()
 
 
 # =========================================================================
@@ -422,10 +424,10 @@ class TestInvalidParameterErrors:
                     "invalid_param", ["pH", "DO", "temperature", "glucose", "lactate", "VCD"]
                 )
                 cls.return_value = analyzer
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-            assert "invalid_param" in resp.json()["detail"].lower()
+            assert "invalid_param" in resp.json()["error"].lower()
         finally:
             rl_ctx.stop()
 
@@ -440,7 +442,7 @@ class TestInvalidParameterErrors:
                 "temperature", ["pH", "DO"]
             )
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_mva_url(batch_id), json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
@@ -455,7 +457,7 @@ class TestInvalidParameterErrors:
                 "unknown", ["pH", "DO", "temperature"]
             )
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_deviation_url(batch_id), json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
@@ -470,7 +472,7 @@ class TestInvalidParameterErrors:
                 "nonexistent", ["pH", "DO", "temperature"]
             )
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_correlation_url(batch_id), json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
@@ -499,10 +501,10 @@ class TestDatabaseConnectionErrors:
                     message="Connection refused", attempts=3
                 )
                 cls.return_value = analyzer
-                async with AsyncClient(app=app, base_url=BASE_URL) as client:
+                async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                     resp = await client.post(COMPARE_URL, json=data, headers=analyst_headers)
             assert resp.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
-            assert "unavailable" in resp.json()["detail"].lower()
+            assert "unavailable" in resp.json()["error"].lower()
         finally:
             rl_ctx.stop()
 
@@ -516,7 +518,7 @@ class TestDatabaseConnectionErrors:
                 message="Connection timed out", attempts=3
             )
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(GOLDEN_URL, json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
 
@@ -531,7 +533,7 @@ class TestDatabaseConnectionErrors:
                 message="Connection lost", attempts=3
             )
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_mva_url(batch_id), json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
 
@@ -546,7 +548,7 @@ class TestDatabaseConnectionErrors:
                 message="Connection refused", attempts=3
             )
             cls.return_value = analyzer
-            async with AsyncClient(app=app, base_url=BASE_URL) as client:
+            async with AsyncClient(transport=_transport, base_url=BASE_URL) as client:
                 resp = await client.post(_deviation_url(batch_id), json=data, headers=analyst_headers)
         assert resp.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
 

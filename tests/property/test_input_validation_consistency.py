@@ -17,7 +17,7 @@ from hypothesis import strategies as st
 
 from src.modules.bioprocess.models.feature_engineering import FeatureEngineer
 
-BATCH_ID_RE = re.compile(r"^[A-Z]{3}-\d{4}-\d{3}$")
+BATCH_ID_RE = re.compile(r"^[A-Z][A-Z0-9_-]{2,}(-[A-Za-z0-9_]+)+$")
 
 
 # ------------------------------------------------------------------

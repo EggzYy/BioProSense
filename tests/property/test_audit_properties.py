@@ -10,15 +10,11 @@ This module uses hypothesis to verify that:
 """
 
 import pytest
-from datetime import datetime, timezone
-from unittest.mock import AsyncMock, MagicMock, patch
-from hypothesis import given, strategies as st, settings, assume
-from sqlalchemy import select
+from datetime import timezone
+from unittest.mock import AsyncMock, MagicMock
+from hypothesis import given, strategies as st, settings
 
-from src.core.audit import AuditLog, AuditLogger
-from src.modules.bioprocess.analytics.batch_analyzer import BatchAnalyzer
-from src.modules.bioprocess.analytics.spc import SPCChartGenerator
-from src.modules.bioprocess.analytics.correlation import CorrelationAnalyzer
+from src.core.audit import AuditLogger
 
 
 # ---------------------------------------------------------------------------
@@ -243,7 +239,7 @@ async def test_audit_entry_timestamps_are_sequential(entry_data):
     
     # Modify entry_data slightly for second entry
     entry_data2 = entry_data.copy()
-    entry_data2["entity_id"] = f"BIO-2024-999"
+    entry_data2["entity_id"] = "BIO-2024-999"
     
     entry2 = await audit_logger.create_entry(**entry_data2)
     
@@ -373,7 +369,7 @@ async def test_audit_entry_immutability_no_update_allowed(entry_data):
     audit_logger = AuditLogger(mock_session)
     
     # Act
-    entry = await audit_logger.create_entry(**entry_data)
+    await audit_logger.create_entry(**entry_data)
     
     # Assert - Only add and flush were called (INSERT operations)
     mock_session.add.assert_called_once()

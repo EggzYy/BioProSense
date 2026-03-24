@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any
 
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -35,6 +35,7 @@ from .viability_trajectory import ViabilityTrajectoryModel
 from .downstream_yield import DownstreamYieldModel
 from .model_monitor import ModelMonitor
 from .utils.audit_logger import PredictiveAuditLogger
+from .utils.model_utils import ModelLoadError
 from .utils.security_logger import SecurityLogger
 from .utils.input_validator import InputValidator, OutlierInputError
 
@@ -53,21 +54,21 @@ monitor_router = APIRouter(prefix="/monitor", tags=["monitoring"])
 # ---------------------------------------------------------------------------
 
 
-class TiterPredictionRequest(BaseModel):
+class PredictTiterBody(BaseModel):
     """Request body for titer prediction."""
 
     batch_id: str = Field(..., description="Batch identifier (e.g. BIO-2024-001)")
     prediction_day: int = Field(..., ge=1, le=14, description="Culture day (1-14)")
 
 
-class ImpurityClassificationRequest(BaseModel):
+class PredictImpurityBody(BaseModel):
     """Request body for impurity classification."""
 
     batch_id: str = Field(..., description="Batch identifier")
     prediction_day: int = Field(..., ge=1, le=14, description="Culture day (1-14)")
 
 
-class ViabilityForecastRequest(BaseModel):
+class PredictViabilityBody(BaseModel):
     """Request body for viability trajectory forecast."""
 
     batch_id: str = Field(..., description="Batch identifier")
@@ -75,7 +76,7 @@ class ViabilityForecastRequest(BaseModel):
     forecast_hours: int = Field(default=48, ge=1, le=48, description="Hours to forecast (1-48)")
 
 
-class DownstreamYieldRequest(BaseModel):
+class PredictDownstreamYieldBody(BaseModel):
     """Request body for downstream yield prediction."""
 
     batch_id: str = Field(..., description="Batch identifier")
@@ -125,7 +126,7 @@ def _build_prediction_result(
 
 @predict_router.post("/titer", response_model=ApiResponse)
 async def predict_titer(
-    body: TiterPredictionRequest,
+    body: PredictTiterBody,
     request: Request,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_role("analyst")),
@@ -219,6 +220,12 @@ async def predict_titer(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Service temporarily unavailable. Please retry later.",
         )
+    except ModelLoadError as exc:
+        logger.error("Titer model unavailable: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Titer prediction model is temporarily unavailable. Please retry later.",
+        )
     except HTTPException:
         raise
     except Exception:
@@ -236,7 +243,7 @@ async def predict_titer(
 
 @predict_router.post("/impurity", response_model=ApiResponse)
 async def predict_impurity(
-    body: ImpurityClassificationRequest,
+    body: PredictImpurityBody,
     request: Request,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_role("analyst")),
@@ -327,6 +334,12 @@ async def predict_impurity(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Service temporarily unavailable. Please retry later.",
         )
+    except ModelLoadError as exc:
+        logger.error("Impurity model unavailable: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Impurity classification model is temporarily unavailable. Please retry later.",
+        )
     except HTTPException:
         raise
     except Exception:
@@ -344,7 +357,7 @@ async def predict_impurity(
 
 @predict_router.post("/viability", response_model=ApiResponse)
 async def predict_viability(
-    body: ViabilityForecastRequest,
+    body: PredictViabilityBody,
     request: Request,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_role("analyst")),
@@ -431,6 +444,12 @@ async def predict_viability(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Service temporarily unavailable. Please retry later.",
         )
+    except ModelLoadError as exc:
+        logger.error("Viability model unavailable: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Viability prediction model is temporarily unavailable. Please retry later.",
+        )
     except HTTPException:
         raise
     except Exception:
@@ -448,7 +467,7 @@ async def predict_viability(
 
 @predict_router.post("/downstream-yield", response_model=ApiResponse)
 async def predict_downstream_yield(
-    body: DownstreamYieldRequest,
+    body: PredictDownstreamYieldBody,
     request: Request,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_role("analyst")),
@@ -541,6 +560,12 @@ async def predict_downstream_yield(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Service temporarily unavailable. Please retry later.",
+        )
+    except ModelLoadError as exc:
+        logger.error("Downstream yield model unavailable: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Downstream yield prediction model is temporarily unavailable. Please retry later.",
         )
     except HTTPException:
         raise

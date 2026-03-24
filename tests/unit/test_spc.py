@@ -958,7 +958,7 @@ class TestGenerateChart:
         mock_logger = MockAuditLogger()
         spc_gen = SPCChartGenerator(audit_logger=mock_logger)
         
-        result = spc_gen.generate_chart(
+        spc_gen.generate_chart(
             batch_id='BIO-2024-001',
             parameter_name='pH',
             data=data

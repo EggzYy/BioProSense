@@ -10,7 +10,7 @@ and produces scores in the range [0, 100].
 import pytest
 from datetime import datetime
 from unittest.mock import AsyncMock, MagicMock
-from hypothesis import given, strategies as st, settings, assume
+from hypothesis import given, strategies as st, settings
 
 from src.modules.bioprocess.analytics.batch_analyzer import (
     BatchAnalyzer,

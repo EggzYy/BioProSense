@@ -11,15 +11,13 @@ Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 9.1, 9.3
 from __future__ import annotations
 
 import logging
-import math
-from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any
 
 import numpy as np
 import pandas as pd
 import shap
 
-from src.schemas.predictive_models import ConfidenceInterval, PredictionResult
+from src.schemas.predictive_models import ConfidenceInterval
 
 from .utils.model_utils import load_model
 
@@ -33,7 +31,7 @@ _TITER_MAX = 20.0
 _TOP_K_FEATURES = 10
 
 # Default MLflow model URI
-_DEFAULT_MODEL_URI = "models:/TiterPredictor/Production"
+_DEFAULT_MODEL_URI = "models:/TiterPredictor"
 
 
 class TiterPredictor:
@@ -45,7 +43,7 @@ class TiterPredictor:
 
     Args:
         model_uri: MLflow model URI.  Defaults to
-            ``models:/TiterPredictor/Production``.
+            ``models:/TiterPredictor``.
     """
 
     def __init__(self, model_uri: str = _DEFAULT_MODEL_URI) -> None:

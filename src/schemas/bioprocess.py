@@ -5,7 +5,8 @@ All API inputs are validated here at the boundary — no raw dict parsing inside
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
+import re
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -14,6 +15,7 @@ class QualityStatus(StrEnum):
     PENDING = "pending"
     RELEASED = "released"
     REJECTED = "rejected"
+    COMPLETED = "completed"
 
 
 class DataSource(StrEnum):
@@ -177,6 +179,7 @@ class BatchComparisonResponse(BaseModel):
 
 
 class TiterPredictionRequest(BaseModel):
+    batch_id: str
     prediction_day: int = Field(ge=1, le=14)
 
 
@@ -242,13 +245,11 @@ class ApiResponse(BaseModel):
     success: bool = True
     data: Any = None
     error: str | None = None
+    error_type: str | None = None
     meta: PaginationMeta | None = None
 
 
 # --- Analytics schemas ---
-
-import re
-from typing import Literal
 
 
 # Allowed parameter vocabulary for validation

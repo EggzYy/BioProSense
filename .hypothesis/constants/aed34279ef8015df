@@ -1,0 +1,4 @@
+# file: D:\coo2\src\api\v1\auth.py
+# hypothesis_version: 6.151.9
+
+['/token', 'Bearer', 'Dev Admin', 'Dev Analyst', 'Dev Approver', 'Dev Reader', 'WWW-Authenticate', 'admin', 'analyst', 'approver', 'auth', 'bearer', 'email', 'full_name', 'hashed_password', 'reader', 'roles', 'sub', 'username']

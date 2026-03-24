@@ -14,6 +14,7 @@ from src.core.database import Base
 import src.models.bioprocess  # noqa: F401
 import src.models.reporting  # noqa: F401
 import src.core.audit  # noqa: F401
+import src.modules.bioprocess.models.utils.audit_logger  # noqa: F401
 
 config = context.config
 

@@ -1,4 +1,4 @@
-"""Property-based tests for POST /api/v1/bioprocess/batches/{batch_id}/predict-viability.
+"""Property-based tests for POST /api/v1/bioprocess/batches/predict-viability.
 
 **Property 16: Viability forecast response completeness** — response includes
     alert_triggered (bool), alert_time (str|null), forecast_horizon_hours (int),
@@ -132,7 +132,7 @@ class TestViabilityForecastResponseCompleteness:
 
                 client = TestClient(app)
                 resp = client.post(
-                    f"{API_URL}/{batch_id}/predict-viability",
+                    f"{API_URL}/predict-viability",
                     json={
                         "batch_id": batch_id,
                         "current_day": current_day,

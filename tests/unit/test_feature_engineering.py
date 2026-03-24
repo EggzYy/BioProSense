@@ -5,7 +5,6 @@ Requirements: 1.1, 1.3, 1.4, 1.6, 1.7, 9.2
 
 from __future__ import annotations
 
-import json
 import math
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock
@@ -41,7 +40,7 @@ def _make_batch():
     )
 
 
-def _make_rows(batch: Batch, up_to_day: int, params: list[str], pts_per_day: int = 24):
+def _make_rows(batch, up_to_day: int, params: list[str], pts_per_day: int = 24):
     """Return {param: [(time, value), ...]}."""
     rows: dict[str, list] = {}
     for param in params:

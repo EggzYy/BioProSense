@@ -400,7 +400,7 @@ class TestNormalizeMinmax:
         })
         original_values = data['value'].copy()
         
-        result = TimeSeriesUtils.normalize_minmax(data)
+        TimeSeriesUtils.normalize_minmax(data)
         
         # Original data should be unchanged
         assert all(data['value'] == original_values)
@@ -574,7 +574,7 @@ class TestNormalizeZscore:
         })
         original_values = data['value'].copy()
         
-        result = TimeSeriesUtils.normalize_zscore(data)
+        TimeSeriesUtils.normalize_zscore(data)
         
         # Original data should be unchanged
         assert all(data['value'] == original_values)
@@ -587,7 +587,7 @@ class TestNormalizeZscore:
         original_values = data['value'].copy()
         reference_stats = {'value': (3.0, 2.0)}
         
-        result = TimeSeriesUtils.normalize_zscore(data, reference_stats)
+        TimeSeriesUtils.normalize_zscore(data, reference_stats)
         
         # Original data should be unchanged
         assert all(data['value'] == original_values)

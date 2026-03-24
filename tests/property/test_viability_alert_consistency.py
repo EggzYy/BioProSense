@@ -23,7 +23,6 @@ from src.modules.bioprocess.models.viability_trajectory import (
     _ALERT_THRESHOLD,
     _INPUT_PARAMETERS,
     _LOOKBACK_HOURS,
-    _NUM_FEATURES,
     _VIABILITY_INDEX,
 )
 

@@ -12,7 +12,6 @@ and reason) and log the promotion event to the Audit_Log.
 """
 
 import logging
-from typing import Any
 
 from mlflow.tracking import MlflowClient
 from sqlalchemy.ext.asyncio import AsyncSession

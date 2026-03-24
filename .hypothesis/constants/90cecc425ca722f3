@@ -1,0 +1,4 @@
+# file: D:\coo2\src\api\v1\auth.py
+# hypothesis_version: 6.151.9
+
+['/auth', '/login', '/logout', '/me', '/refresh', '/token', 'Bearer', 'Dev Admin', 'Dev Analyst', 'Dev Approver', 'Dev Reader', 'Invalid token type', 'User not found', 'WWW-Authenticate', 'admin', 'analyst', 'approver', 'auth', 'bearer', 'data', 'email', 'error', 'full_name', 'hashed_password', 'reader', 'refresh', 'roles', 'sub', 'success', 'type', 'username']

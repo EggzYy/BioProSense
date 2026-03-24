@@ -3,9 +3,10 @@
 Tables: batches, process_data (TimescaleDB hypertable), audit_log.
 """
 
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Index, String, text
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Index, Integer, String, text
 from sqlalchemy.orm import relationship
 
+from src.core.audit import AuditLog  # noqa: F401 — re-exported for convenience
 from src.core.database import Base
 
 
@@ -24,7 +25,13 @@ class Batch(Base):
     quality_status = Column(String(20), nullable=False, server_default="pending")
     created_at = Column(DateTime(timezone=True), server_default=text("NOW()"), nullable=False)
 
-    process_data = relationship("ProcessData", back_populates="batch", lazy="selectin")
+    # Synthetic data metadata
+    is_synthetic = Column(Boolean, nullable=False, server_default=text("FALSE"))
+    generation_seed = Column(Integer, nullable=True)
+    generation_scenario = Column(String(50), nullable=True)
+    generation_timestamp = Column(DateTime(timezone=True), nullable=True)
+
+    process_data = relationship("ProcessData", back_populates="batch", lazy="noload")
 
 
 class ProcessData(Base):
@@ -50,18 +57,3 @@ class ProcessData(Base):
         Index("idx_pd_param_time", "parameter_name", "time"),
         Index("idx_pd_batch_param_time", "batch_id", "parameter_name", "time"),
     )
-
-
-class AuditLog(Base):
-    """Immutable audit trail for GMP compliance (21 CFR Part 11)."""
-    __tablename__ = "audit_log"
-    __table_args__ = {'extend_existing': True}
-
-    id = Column(String(50), primary_key=True)
-    event_time = Column(DateTime(timezone=True), server_default=text("NOW()"), nullable=False)
-    user_id = Column(String(100), nullable=False)
-    action = Column(String(100), nullable=False)
-    entity_type = Column(String(50), nullable=False)
-    entity_id = Column(String(100), nullable=False)
-    details = Column(String, nullable=False)  # JSON string
-    ip_address = Column(String(45), nullable=True)

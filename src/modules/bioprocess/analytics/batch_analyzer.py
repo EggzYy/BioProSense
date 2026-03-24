@@ -20,7 +20,6 @@ from sklearn.preprocessing import StandardScaler
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.audit import log_audit_event
 from src.models.bioprocess import Batch, ProcessData
 from src.modules.bioprocess.analytics.exceptions import (
     BatchNotFoundError,
@@ -988,116 +987,6 @@ class BatchAnalyzer:
             )
         
         return result_df
-
-    async def multivariate_analysis_incremental(
-        self,
-        batch_id: str,
-        variables: list[str],
-        n_components: int = 3,
-        batch_size: int = 1_000,
-    ) -> MVAResults:
-        """PCA using IncrementalPCA for large datasets.
-
-        Suitable when the number of rows exceeds the configurable threshold
-        (default 10 000).  Data is fed to ``IncrementalPCA.partial_fit`` in
-        chunks of ``batch_size`` rows, keeping memory usage bounded.
-
-        Args:
-            batch_id: Batch identifier.
-            variables: Process parameters for analysis.
-            n_components: Number of principal components (default 3).
-            batch_size: Rows per ``partial_fit`` call (default 1 000).
-
-        Returns:
-            MVAResults with PCA scores, loadings, explained variance.
-        """
-        if len(variables) < 3:
-            raise ValueError(
-                f"At least 3 variables required for PCA, got {len(variables)}"
-            )
-        if n_components > len(variables):
-            raise ValueError(
-                f"n_components ({n_components}) cannot exceed number of variables ({len(variables)})"
-            )
-
-        # Verify batch exists
-        batch = await self.db_session.get(Batch, batch_id)
-        if batch is None:
-            raise BatchNotFoundError(batch_id)
-
-        # Query data for all variables
-        data_dict: dict[str, list[float]] = {}
-        for variable in variables:
-            query = select(ProcessData).where(
-                ProcessData.batch_id == batch_id,
-                ProcessData.parameter_name == variable,
-            ).order_by(ProcessData.time)
-
-            result = await self.db_session.execute(query)
-            data_points = result.scalars().all()
-
-            if not data_points:
-                raise InsufficientDataError(
-                    operation=f"incremental PCA for {variable}",
-                    required=1,
-                    available=0,
-                )
-            data_dict[variable] = [dp.parameter_value for dp in data_points]
-
-        # Align lengths
-        min_length = min(len(v) for v in data_dict.values())
-        for var in data_dict:
-            data_dict[var] = data_dict[var][:min_length]
-
-        df = pd.DataFrame(data_dict)
-
-        if len(df) < n_components:
-            raise InsufficientDataError(
-                operation="IncrementalPCA",
-                required=n_components,
-                available=len(df),
-            )
-
-        # Standardise
-        scaler = StandardScaler()
-        df_scaled = scaler.fit_transform(df)
-
-        # Fit IncrementalPCA in chunks
-        ipca = IncrementalPCA(n_components=n_components)
-        for start in range(0, len(df_scaled), batch_size):
-            chunk = df_scaled[start : start + batch_size]
-            if len(chunk) >= n_components:
-                ipca.partial_fit(chunk)
-
-        pca_scores = ipca.transform(df_scaled)
-        pca_loadings = ipca.components_.T
-        explained_variance = ipca.explained_variance_ratio_
-
-        result = MVAResults(
-            pca_scores=pca_scores.tolist(),
-            pca_loadings=pca_loadings.tolist(),
-            explained_variance=explained_variance.tolist(),
-            pls_coefficients=None,
-            feature_names=variables,
-            timestamp=datetime.utcnow().isoformat(),
-        )
-
-        if self.audit_logger:
-            await self.audit_logger.log(
-                action="multivariate_analysis_incremental",
-                entity_type="batch",
-                entity_id=batch_id,
-                details={
-                    "variables": variables,
-                    "n_components": n_components,
-                    "batch_size": batch_size,
-                    "data_rows": len(df),
-                    "explained_variance": explained_variance.tolist(),
-                },
-            )
-
-        return result
-
 
     async def multivariate_analysis_incremental(
         self,

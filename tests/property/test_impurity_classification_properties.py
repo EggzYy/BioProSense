@@ -1,4 +1,4 @@
-"""Property-based tests for POST /api/v1/bioprocess/batches/{batch_id}/classify-impurity.
+"""Property-based tests for POST /api/v1/bioprocess/batches/classify-impurity.
 
 **Property 17: Impurity classification response completeness** — classification
     in {"accept","reject"}, confidence in [0,1], impurity_predictions dict present.
@@ -156,7 +156,7 @@ class TestImpurityClassificationResponseCompleteness:
 
                 client = TestClient(app)
                 resp = client.post(
-                    f"{API_URL}/{batch_id}/classify-impurity",
+                    f"{API_URL}/classify-impurity",
                     json={
                         "batch_id": batch_id,
                         "prediction_day": prediction_day,

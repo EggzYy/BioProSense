@@ -93,14 +93,20 @@ def _log_shap_artifacts(
         explainer = shap.TreeExplainer(model)
         shap_values = explainer.shap_values(X_val)
 
-        # For binary classifiers shap_values may be a list of arrays (one per class).
-        # Use the positive-class array when available.
+        # For multi-class classifiers shap_values may be:
+        #  - a list of 2D arrays (one per class), or
+        #  - a single 3D array of shape (n_samples, n_features, n_classes).
+        # Aggregate across classes by taking the mean absolute value.
         if isinstance(shap_values, list):
-            shap_arr = shap_values[1] if len(shap_values) > 1 else shap_values[0]
+            # Stack into (n_classes, n_samples, n_features) then mean over classes
+            shap_arr = np.mean(np.abs(np.array(shap_values)), axis=0)
+        elif shap_values.ndim == 3:
+            # Shape (n_samples, n_features, n_classes) — mean over classes
+            shap_arr = np.mean(np.abs(shap_values), axis=2)
         else:
-            shap_arr = shap_values
+            shap_arr = np.abs(shap_values)
 
-        mean_abs_shap = np.abs(shap_arr).mean(axis=0)
+        mean_abs_shap = shap_arr.mean(axis=0)
         importance_dict = {
             col: float(val)
             for col, val in zip(feature_columns, mean_abs_shap)
@@ -116,7 +122,7 @@ def _log_shap_artifacts(
             mlflow.log_artifact(str(importances_path))
 
             shap_path = Path(tmpdir) / f"shap_values_{impurity_type}.npy"
-            np.save(str(shap_path), shap_arr)
+            np.save(str(shap_path), shap_arr.mean(axis=0) if shap_arr.ndim > 1 else shap_arr)
             mlflow.log_artifact(str(shap_path))
 
         logger.info("SHAP artifacts logged for %s", impurity_type)
@@ -189,7 +195,7 @@ def _train_single_model(
         # Log model to MLflow
         mlflow.sklearn.log_model(
             final_model,
-            artifact_path="model",
+            name="model",
             input_example=X_val.iloc[:1],
         )
 
@@ -306,7 +312,11 @@ def train_impurity_models(
     for impurity_type, target_col in target_columns.items():
         logger.info("Training %s model (target=%s)", impurity_type, target_col)
 
-        y = training_data[target_col].copy()
+        y_raw = training_data[target_col].copy()
+
+        # Discretize continuous targets into risk categories for classification.
+        # Uses tercile-based binning: low / medium / high risk.
+        y = pd.cut(y_raw, bins=3, labels=["low", "medium", "high"])
 
         X_train, X_val, y_train, y_val = train_test_split(
             X, y, test_size=test_size, random_state=random_state,

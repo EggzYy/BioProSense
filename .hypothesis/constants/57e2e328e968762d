@@ -1,0 +1,4 @@
+# file: D:\coo2\src\schemas\synthetic.py
+# hypothesis_version: 6.151.9
+
+[1.16e-05, 0.0167, 100, 20000, 'contamination', 'equipment_failure', 'golden', 'high', 'low', 'normal', 'optimization', 'quality_outcome', 'scenario', 'spc_violation']

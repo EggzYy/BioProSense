@@ -27,18 +27,24 @@ class Settings(BaseSettings):
     )
     database_pool_size: int = Field(default=10)
     database_max_overflow: int = Field(default=20)
+    database_pool_timeout: int = Field(default=30, description="Seconds to wait for a connection from the pool")
+    database_pool_recycle: int = Field(default=1800, description="Seconds before a connection is recycled")
+    database_pool_pre_ping: bool = Field(default=True, description="Test connections before use")
 
     # Redis
     redis_url: str = Field(default="redis://localhost:6379")
+    redis_max_connections: int = Field(default=20, description="Max connections in Redis pool")
+    redis_socket_timeout: int = Field(default=5, description="Redis socket timeout in seconds")
 
     # Kafka
     kafka_bootstrap_servers: str = Field(default="localhost:9092")
     kafka_sensor_topic: str = Field(default="bioprocess.sensor-data")
     kafka_dlq_topic: str = Field(default="bioprocess.sensor-data.dlq")
+    kafka_max_pool_size: int = Field(default=10, description="Max Kafka producer connections")
 
     # MLflow
     mlflow_tracking_uri: str = Field(default="http://localhost:5000")
-    mlflow_default_experiment: str = Field(default="bioprocess-module-1")
+    mlflow_default_experiment: str = Field(default="bioprocess/titer")
 
     # Auth (JWT)
     secret_key: str = Field(default="CHANGE-ME-IN-PRODUCTION")

@@ -1,0 +1,4 @@
+# file: D:\coo2\src\modules\bioprocess\synthetic\scenarios.py
+# hypothesis_version: 6.151.9
+
+[-12.0, -0.6, 0.0, 0.3, 0.35, 0.5, 1.0, 1.15, 1.2, 1.5, 2.0, 2.5, 'DO', 'VCD', 'contamination', 'dropout', 'equipment_failure', 'glucose', 'golden', 'lactate', 'major', 'minor', 'noise_multiplier', 'none', 'normal', 'offset', 'optimization', 'pH', 'scale', 'spc_violation', 'temperature', 'timestamps', 'titer']

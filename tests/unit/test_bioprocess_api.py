@@ -126,7 +126,7 @@ class TestBatchComparisonEndpoint:
                 
                 # Assert
                 assert response.status_code == status.HTTP_404_NOT_FOUND
-                assert "BIO-9999-999" in response.json()["detail"]
+                assert "BIO-9999-999" in response.json()["error"]
 
     @pytest.mark.asyncio
     async def test_compare_batches_insufficient_data(self, auth_headers):
@@ -164,7 +164,7 @@ class TestBatchComparisonEndpoint:
                 
                 # Assert
                 assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-                assert "20 data points" in response.json()["detail"]
+                assert "20 data points" in response.json()["error"]
 
     @pytest.mark.asyncio
     async def test_compare_batches_unauthorized(self):
@@ -227,8 +227,8 @@ class TestBatchComparisonEndpoint:
                 
                 # Assert
                 assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS
-                assert "Rate limit exceeded" in response.json()["detail"]
-                assert "100 requests per 60 seconds" in response.json()["detail"]
+                assert "Rate limit exceeded" in response.json()["error"]
+                assert "100 requests per 60 seconds" in response.json()["error"]
                 assert response.headers.get("Retry-After") == "30"
 
     @pytest.mark.asyncio
@@ -437,7 +437,7 @@ class TestGoldenBatchIdentificationEndpoint:
             
             # Assert
             assert response.status_code == status.HTTP_404_NOT_FOUND
-            assert "BIO-9999-999" in response.json()["detail"]
+            assert "BIO-9999-999" in response.json()["error"]
 
     @pytest.mark.asyncio
     async def test_identify_golden_batch_invalid_criteria_weights(self, auth_headers):
@@ -463,7 +463,7 @@ class TestGoldenBatchIdentificationEndpoint:
         
         # Assert
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-        assert "sum to 1.0" in response.json()["detail"][0]["msg"]
+        assert "sum to 1.0" in response.json()["error"]
 
     @pytest.mark.asyncio
     async def test_identify_golden_batch_insufficient_candidates(self, auth_headers):
@@ -526,7 +526,7 @@ class TestGoldenBatchIdentificationEndpoint:
         
         # Assert
         assert response.status_code == status.HTTP_403_FORBIDDEN
-        assert "Insufficient permissions" in response.json()["detail"]
+        assert "Insufficient permissions" in response.json()["error"]
 
     @pytest.mark.asyncio
     async def test_identify_golden_batch_approver_role_allowed(self):
@@ -728,7 +728,7 @@ class TestMultivariateAnalysisEndpoint:
             
             # Assert
             assert response.status_code == status.HTTP_404_NOT_FOUND
-            assert batch_id in response.json()["detail"]
+            assert batch_id in response.json()["error"]
 
     @pytest.mark.asyncio
     async def test_multivariate_analysis_insufficient_data(self, auth_headers):
@@ -763,7 +763,7 @@ class TestMultivariateAnalysisEndpoint:
             
             # Assert
             assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-            assert "3 data points" in response.json()["detail"]
+            assert "3 data points" in response.json()["error"]
 
     @pytest.mark.asyncio
     async def test_multivariate_analysis_invalid_n_components(self, auth_headers):
@@ -797,9 +797,9 @@ class TestMultivariateAnalysisEndpoint:
             # Assert
             assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
             # Check that the error is about n_components validation
-            detail = response.json()["detail"]
-            assert isinstance(detail, list)
-            assert any("cannot exceed" in str(err.get("msg", "")) for err in detail)
+            error_msg = response.json()["error"]
+            assert isinstance(error_msg, str)
+            assert "cannot exceed" in error_msg.lower() or "n_components" in error_msg.lower()
 
     @pytest.mark.asyncio
     async def test_multivariate_analysis_pls_without_target(self, auth_headers):
@@ -825,9 +825,9 @@ class TestMultivariateAnalysisEndpoint:
         # Assert
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
         # Check that the error is about target_variable
-        detail = response.json()["detail"]
-        assert isinstance(detail, list)
-        assert any("target_variable" in str(err) for err in detail)
+        error_msg = response.json()["error"]
+        assert isinstance(error_msg, str)
+        assert "target_variable" in error_msg
 
     @pytest.mark.asyncio
     async def test_multivariate_analysis_unauthorized(self):
@@ -1059,7 +1059,7 @@ class TestDeviationScoreEndpoint:
             
             # Assert
             assert response.status_code == status.HTTP_404_NOT_FOUND
-            assert batch_id in response.json()["detail"]
+            assert batch_id in response.json()["error"]
 
     @pytest.mark.asyncio
     async def test_calculate_deviation_score_reference_not_found(self, auth_headers):
@@ -1087,7 +1087,7 @@ class TestDeviationScoreEndpoint:
             
             # Assert
             assert response.status_code == status.HTTP_404_NOT_FOUND
-            assert "BIO-9999-999" in response.json()["detail"]
+            assert "BIO-9999-999" in response.json()["error"]
 
     @pytest.mark.asyncio
     async def test_calculate_deviation_score_alignment_error(self, auth_headers):
@@ -1118,7 +1118,7 @@ class TestDeviationScoreEndpoint:
             
             # Assert
             assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-            assert "overlapping time ranges" in response.json()["detail"]
+            assert "overlapping time ranges" in response.json()["error"]
 
     @pytest.mark.asyncio
     async def test_calculate_deviation_score_invalid_variable(self, auth_headers):
@@ -1140,9 +1140,9 @@ class TestDeviationScoreEndpoint:
         
         # Assert
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-        detail = response.json()["detail"]
-        assert isinstance(detail, list)
-        assert any("invalid_param" in str(err) for err in detail)
+        error_msg = response.json()["error"]
+        assert isinstance(error_msg, str)
+        assert "invalid_param" in error_msg.lower()
 
     @pytest.mark.asyncio
     async def test_calculate_deviation_score_invalid_batch_format(self, auth_headers):
@@ -1170,7 +1170,7 @@ class TestDeviationScoreEndpoint:
             
             # Assert - Should get 404 since batch doesn't exist
             assert response.status_code == status.HTTP_404_NOT_FOUND
-            assert batch_id in response.json()["detail"]
+            assert batch_id in response.json()["error"]
 
     @pytest.mark.asyncio
     async def test_calculate_deviation_score_invalid_reference_format(self, auth_headers):
@@ -1192,9 +1192,9 @@ class TestDeviationScoreEndpoint:
         
         # Assert
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-        detail = response.json()["detail"]
-        assert isinstance(detail, list)
-        assert any("reference_batch" in str(err) for err in detail)
+        error_msg = response.json()["error"]
+        assert isinstance(error_msg, str)
+        assert "reference_batch" in error_msg
 
     @pytest.mark.asyncio
     async def test_calculate_deviation_score_unauthorized(self):
@@ -1409,7 +1409,7 @@ class TestSPCChartEndpoint:
             
             # Assert
             assert response.status_code == status.HTTP_404_NOT_FOUND
-            assert batch_id in response.json()["detail"]
+            assert batch_id in response.json()["error"]
         finally:
             # Clean up dependency override
             app.dependency_overrides.clear()
@@ -1457,7 +1457,7 @@ class TestSPCChartEndpoint:
             
             # Assert
             assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-            assert "20 data points" in response.json()["detail"]
+            assert "20 data points" in response.json()["error"]
         finally:
             # Clean up dependency override
             app.dependency_overrides.clear()
@@ -1500,8 +1500,7 @@ class TestSPCChartEndpoint:
         # Mock SPCChartResult
         from src.modules.bioprocess.analytics.spc import (
             SPCChartResult,
-            ControlLimits,
-            SPCViolation
+            ControlLimits
         )
         import plotly.graph_objects as go
         
@@ -1797,7 +1796,7 @@ class TestCorrelationAnalysisEndpoint:
             
             # Assert
             assert response.status_code == status.HTTP_404_NOT_FOUND
-            assert batch_id in response.json()["detail"]
+            assert batch_id in response.json()["error"]
 
     @pytest.mark.asyncio
     async def test_compute_correlation_analysis_insufficient_data(self, auth_headers):
@@ -1831,7 +1830,7 @@ class TestCorrelationAnalysisEndpoint:
             
             # Assert
             assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-            assert "30 data points" in response.json()["detail"]
+            assert "30 data points" in response.json()["error"]
 
     @pytest.mark.asyncio
     async def test_compute_correlation_analysis_invalid_parameters(self, auth_headers):

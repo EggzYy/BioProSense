@@ -142,7 +142,7 @@ def sample_process_data() -> list[dict]:
 @pytest.fixture()
 def mock_db_session():
     """Mock SQLAlchemy async session for unit tests."""
-    from unittest.mock import AsyncMock, Mock
+    from unittest.mock import AsyncMock
     session = AsyncMock()
     session.execute = AsyncMock()
     session.commit = AsyncMock()

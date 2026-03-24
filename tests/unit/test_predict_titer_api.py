@@ -1,10 +1,9 @@
-"""Unit tests for POST /api/v1/bioprocess/batches/{batch_id}/predict-titer endpoint."""
+"""Unit tests for POST /api/v1/bioprocess/batches/predict-titer endpoint."""
 
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 
@@ -117,7 +116,7 @@ MOCK_FEATURE_VECTOR = SimpleNamespace(
 
 
 class TestPredictBatchTiter:
-    """Test suite for POST /api/v1/bioprocess/batches/{batch_id}/predict-titer."""
+    """Test suite for POST /api/v1/bioprocess/batches/predict-titer."""
 
     @patch("src.api.v1.bioprocess.TiterPredictor")
     @patch("src.api.v1.bioprocess.FeatureEngineer")
@@ -139,8 +138,8 @@ class TestPredictBatchTiter:
         try:
             client = TestClient(app)
             resp = client.post(
-                f"{API_URL}/BIO-2024-001/predict-titer",
-                json={"prediction_day": 7},
+                f"{API_URL}/predict-titer",
+                json={"batch_id": "BIO-2024-001", "prediction_day": 7},
                 headers=_analyst_headers(),
             )
 
@@ -161,8 +160,8 @@ class TestPredictBatchTiter:
         try:
             client = TestClient(app)
             resp = client.post(
-                f"{API_URL}/NONEXISTENT/predict-titer",
-                json={"prediction_day": 7},
+                f"{API_URL}/predict-titer",
+                json={"batch_id": "NONEXISTENT", "prediction_day": 7},
                 headers=_analyst_headers(),
             )
 
@@ -181,14 +180,14 @@ class TestPredictBatchTiter:
         try:
             client = TestClient(app)
             resp = client.post(
-                f"{API_URL}/BIO-2024-002/predict-titer",
-                json={"prediction_day": 7},
+                f"{API_URL}/predict-titer",
+                json={"batch_id": "BIO-2024-002", "prediction_day": 7},
                 headers=_analyst_headers(),
             )
 
             assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
             body = resp.json()
-            assert "not in-progress" in body["detail"]
+            assert "not in-progress" in body["error"]
         finally:
             app.dependency_overrides.pop(get_db, None)
 
@@ -200,8 +199,8 @@ class TestPredictBatchTiter:
         try:
             client = TestClient(app)
             resp = client.post(
-                f"{API_URL}/BIO-2024-001/predict-titer",
-                json={"prediction_day": 7},
+                f"{API_URL}/predict-titer",
+                json={"batch_id": "BIO-2024-001", "prediction_day": 7},
                 headers=_analyst_headers(),
             )
 
@@ -220,8 +219,8 @@ class TestPredictBatchTiter:
         try:
             client = TestClient(app)
             resp = client.post(
-                f"{API_URL}/BIO-2024-001/predict-titer",
-                json={"prediction_day": 0},
+                f"{API_URL}/predict-titer",
+                json={"batch_id": "BIO-2024-001", "prediction_day": 0},
                 headers=_analyst_headers(),
             )
 
@@ -237,8 +236,8 @@ class TestPredictBatchTiter:
         try:
             client = TestClient(app)
             resp = client.post(
-                f"{API_URL}/BIO-2024-001/predict-titer",
-                json={"prediction_day": 15},
+                f"{API_URL}/predict-titer",
+                json={"batch_id": "BIO-2024-001", "prediction_day": 15},
                 headers=_analyst_headers(),
             )
 
@@ -253,8 +252,8 @@ class TestPredictBatchTiter:
         try:
             client = TestClient(app)
             resp = client.post(
-                f"{API_URL}/BIO-2024-001/predict-titer",
-                json={"prediction_day": 7},
+                f"{API_URL}/predict-titer",
+                json={"batch_id": "BIO-2024-001", "prediction_day": 7},
             )
 
             assert resp.status_code == status.HTTP_401_UNAUTHORIZED
@@ -268,8 +267,8 @@ class TestPredictBatchTiter:
         try:
             client = TestClient(app)
             resp = client.post(
-                f"{API_URL}/BIO-2024-001/predict-titer",
-                json={"prediction_day": 7},
+                f"{API_URL}/predict-titer",
+                json={"batch_id": "BIO-2024-001", "prediction_day": 7},
                 headers=_reader_headers(),
             )
 
@@ -297,14 +296,14 @@ class TestPredictBatchTiter:
         try:
             client = TestClient(app)
             resp = client.post(
-                f"{API_URL}/BIO-2024-001/predict-titer",
-                json={"prediction_day": 7},
+                f"{API_URL}/predict-titer",
+                json={"batch_id": "BIO-2024-001", "prediction_day": 7},
                 headers=_analyst_headers(),
             )
 
             assert resp.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
             body = resp.json()
-            assert "temporarily unavailable" in body["detail"]
+            assert "temporarily unavailable" in body["error"]
         finally:
             app.dependency_overrides.pop(get_db, None)
 
@@ -328,8 +327,8 @@ class TestPredictBatchTiter:
         try:
             client = TestClient(app)
             resp = client.post(
-                f"{API_URL}/BIO-2024-001/predict-titer",
-                json={"prediction_day": 7},
+                f"{API_URL}/predict-titer",
+                json={"batch_id": "BIO-2024-001", "prediction_day": 7},
                 headers=_analyst_headers(),
             )
 
@@ -360,8 +359,8 @@ class TestPredictBatchTiter:
         try:
             client = TestClient(app)
             resp = client.post(
-                f"{API_URL}/BIO-2024-001/predict-titer",
-                json={"prediction_day": 7},
+                f"{API_URL}/predict-titer",
+                json={"batch_id": "BIO-2024-001", "prediction_day": 7},
                 headers=_analyst_headers(),
             )
 

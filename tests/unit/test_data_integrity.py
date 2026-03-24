@@ -7,7 +7,7 @@ Requirements: 2.1, 2.2, 2.3, 2.4
 """
 
 from datetime import datetime, timezone
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 

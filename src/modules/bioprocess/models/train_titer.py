@@ -11,10 +11,11 @@ Requirements: 8.1, 8.2, 8.3, 10.7
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import tempfile
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import mlflow
 import mlflow.xgboost
@@ -294,7 +295,7 @@ def train_titer_model(
         # Log the model to MLflow
         mlflow.xgboost.log_model(
             final_model,
-            artifact_path="model",
+            name="model",
             input_example=X_val.iloc[:1],
         )
 
@@ -334,8 +335,27 @@ def _log_shap_artifacts(
 ) -> None:
     """Compute SHAP values and log summary plot + importances as MLflow artifacts."""
     try:
-        explainer = shap.TreeExplainer(model)
-        shap_values = explainer.shap_values(X_val)
+        # XGBoost 3.x stores base_score as '[1.23E0]' (array notation) which
+        # SHAP 0.49.x can't parse — it does float(base_score) and crashes.
+        # Monkey-patch Python's built-in float to handle the bracket format.
+        import builtins
+
+        _builtin_float = builtins.float
+
+        class _PatchedFloat(_builtin_float):
+            """float subclass that strips XGBoost 3.x array brackets."""
+
+            def __new__(cls, x=0):  # type: ignore[no-untyped-def]
+                if isinstance(x, str) and x.startswith("[") and x.endswith("]"):
+                    x = x.strip("[]")
+                return _builtin_float.__new__(cls, x)
+
+        builtins.float = _PatchedFloat  # type: ignore[assignment]
+        try:
+            explainer = shap.TreeExplainer(model)
+            shap_values = explainer.shap_values(X_val)
+        finally:
+            builtins.float = _builtin_float  # always restore
 
         # Mean absolute SHAP values per feature
         mean_abs_shap = np.abs(shap_values).mean(axis=0)
@@ -350,8 +370,6 @@ def _log_shap_artifacts(
 
         with tempfile.TemporaryDirectory() as tmpdir:
             # Save feature importances as JSON
-            import json
-
             importances_path = Path(tmpdir) / "shap_feature_importances.json"
             with open(importances_path, "w") as f:
                 json.dump(importance_dict, f, indent=2)

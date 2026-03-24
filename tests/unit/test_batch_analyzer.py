@@ -10,7 +10,7 @@ import pytest
 import pandas as pd
 import numpy as np
 from datetime import datetime, timedelta
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 from src.modules.bioprocess.analytics.batch_analyzer import (
     BatchAnalyzer,
@@ -21,7 +21,6 @@ from src.modules.bioprocess.analytics.batch_analyzer import (
 from src.modules.bioprocess.analytics.exceptions import (
     BatchNotFoundError,
     InsufficientDataError,
-    AlignmentError,
 )
 from src.models.bioprocess import Batch, ProcessData
 

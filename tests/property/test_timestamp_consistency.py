@@ -16,7 +16,7 @@ import pytest
 from hypothesis import HealthCheck, given, settings, strategies as st
 
 from src.core.auth import Role, User
-from src.models.reporting import ElectronicSignature, ReportRecord, ReportStatus, SignatureRole
+from src.models.reporting import ReportRecord, ReportStatus
 from src.modules.bioprocess.reporting.signature_service import SignatureService
 
 # ---------------------------------------------------------------------------

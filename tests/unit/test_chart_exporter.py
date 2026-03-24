@@ -3,7 +3,7 @@
 import pytest
 import plotly.graph_objects as go
 
-from src.modules.bioprocess.analytics.spc import ControlLimits, SPCChartResult, SPCViolation
+from src.modules.bioprocess.analytics.spc import ControlLimits, SPCChartResult
 from src.modules.bioprocess.reporting.chart_exporter import ChartExporter
 
 PNG_HEADER = b"\x89PNG"

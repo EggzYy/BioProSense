@@ -1,4 +1,4 @@
-"""Property-based tests for POST /api/v1/bioprocess/batches/{batch_id}/predict-titer endpoint.
+"""Property-based tests for POST /api/v1/bioprocess/batches/predict-titer endpoint.
 
 **Property 6: Non-in-progress batch prediction rejection** — batch with status != "pending"
     or end_date not null returns 422.
@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch, call
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from hypothesis import given, settings, strategies as st
@@ -177,14 +177,14 @@ class TestNonInProgressBatchRejection:
         try:
             client = TestClient(app)
             resp = client.post(
-                f"{API_URL}/BATCH-001/predict-titer",
-                json={"prediction_day": prediction_day},
+                f"{API_URL}/predict-titer",
+                json={"batch_id": "BATCH-001", "prediction_day": prediction_day},
                 headers=_analyst_headers(),
             )
             assert resp.status_code == 422, (
                 f"Expected 422 for status='{quality_status}', got {resp.status_code}"
             )
-            assert "not in-progress" in resp.json().get("detail", "")
+            assert "not in-progress" in resp.json().get("error", "")
         finally:
             app.dependency_overrides.pop(get_db, None)
 
@@ -210,14 +210,14 @@ class TestNonInProgressBatchRejection:
         try:
             client = TestClient(app)
             resp = client.post(
-                f"{API_URL}/BATCH-001/predict-titer",
-                json={"prediction_day": prediction_day},
+                f"{API_URL}/predict-titer",
+                json={"batch_id": "BATCH-001", "prediction_day": prediction_day},
                 headers=_analyst_headers(),
             )
             assert resp.status_code == 422, (
                 f"Expected 422 for end_date={end_date}, got {resp.status_code}"
             )
-            assert "not in-progress" in resp.json().get("detail", "")
+            assert "not in-progress" in resp.json().get("error", "")
         finally:
             app.dependency_overrides.pop(get_db, None)
 
@@ -249,8 +249,8 @@ class TestPredictionDayRangeValidation:
         try:
             client = TestClient(app)
             resp = client.post(
-                f"{API_URL}/BATCH-001/predict-titer",
-                json={"prediction_day": prediction_day},
+                f"{API_URL}/predict-titer",
+                json={"batch_id": "BATCH-001", "prediction_day": prediction_day},
                 headers=_analyst_headers(),
             )
             assert resp.status_code == 422, (
@@ -311,8 +311,8 @@ class TestAuditLogCreationOnPrediction:
 
                 client = TestClient(app)
                 resp = client.post(
-                    f"{API_URL}/{batch_id}/predict-titer",
-                    json={"prediction_day": prediction_day},
+                    f"{API_URL}/predict-titer",
+                    json={"batch_id": batch_id, "prediction_day": prediction_day},
                     headers=_analyst_headers(),
                 )
 

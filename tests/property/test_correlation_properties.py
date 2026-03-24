@@ -14,7 +14,6 @@ from unittest.mock import AsyncMock, Mock
 
 from src.modules.bioprocess.analytics.correlation import (
     CorrelationAnalyzer,
-    CorrelationResult,
 )
 
 

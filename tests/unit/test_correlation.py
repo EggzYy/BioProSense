@@ -15,7 +15,6 @@ from src.modules.bioprocess.analytics.exceptions import (
     BatchNotFoundError,
     InsufficientDataError,
 )
-from src.models.bioprocess import ProcessData
 
 
 def setup_async_mock_db(mock_db_session, mock_data):
@@ -426,7 +425,6 @@ class TestIdentifyQualityDrivers:
     @pytest.mark.asyncio
     async def test_correlation_with_quality_metrics(self, mock_db_session):
         """Test correlation between process parameters and quality metrics (Req 6.9, 6.10)."""
-        from src.models.bioprocess import Batch
         
         # Create mock batches with quality metrics
         mock_batches = [
@@ -519,7 +517,6 @@ class TestIdentifyQualityDrivers:
     @pytest.mark.asyncio
     async def test_minimum_correlation_threshold_filtering(self, mock_db_session):
         """Test that results are filtered by minimum correlation threshold (Req 6.9)."""
-        from src.models.bioprocess import Batch
         
         # Create mock batches
         mock_batches = [
@@ -576,7 +573,6 @@ class TestIdentifyQualityDrivers:
     @pytest.mark.asyncio
     async def test_sorted_by_absolute_correlation_value(self, mock_db_session):
         """Test that results are sorted by absolute correlation value (Req 6.9)."""
-        from src.models.bioprocess import Batch
         
         # Create mock batches
         mock_batches = [
@@ -649,7 +645,6 @@ class TestIdentifyQualityDrivers:
     @pytest.mark.asyncio
     async def test_audit_logging_for_quality_drivers(self, mock_db_session):
         """Test audit logging for quality driver identification (Req 6.10)."""
-        from src.models.bioprocess import Batch
         
         # Create minimal mock data
         mock_batches = [

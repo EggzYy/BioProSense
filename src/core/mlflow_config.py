@@ -5,6 +5,7 @@ for the bioprocess module.
 """
 
 import logging
+import socket
 
 import mlflow
 
@@ -20,10 +21,35 @@ EXPERIMENTS = {
 }
 
 
+def _mlflow_server_reachable(uri: str, timeout: float = 2.0) -> bool:
+    """Quick TCP check to see if the MLflow tracking server is listening."""
+    try:
+        from urllib.parse import urlparse
+
+        parsed = urlparse(uri)
+        host = parsed.hostname or "localhost"
+        port = parsed.port or 5000
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except (OSError, ValueError):
+        return False
+
+
 def configure_mlflow() -> None:
-    """Initialize MLflow tracking URI and create default experiments."""
+    """Initialize MLflow tracking URI and create default experiments.
+
+    Performs a fast TCP probe first so we don't block startup for 30+ seconds
+    waiting on urllib3 retries when the tracking server is down.
+    """
     settings = get_settings()
     mlflow.set_tracking_uri(settings.mlflow_tracking_uri)
+
+    if not _mlflow_server_reachable(settings.mlflow_tracking_uri):
+        logger.warning(
+            "MLflow tracking server not reachable at %s — model tracking disabled",
+            settings.mlflow_tracking_uri,
+        )
+        return
 
     try:
         if mlflow.get_experiment_by_name(settings.mlflow_default_experiment) is None:

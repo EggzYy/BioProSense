@@ -30,7 +30,7 @@ from .utils.feature_utils import (
 
 logger = logging.getLogger(__name__)
 
-BATCH_ID_RE = re.compile(r"^[A-Z]{3}-\d{4}-\d{3}$")
+BATCH_ID_RE = re.compile(r"^[A-Z][A-Z0-9_-]{2,}(-[A-Za-z0-9_]+)+$")
 
 DEFAULT_PARAMETERS = [
     "pH", "DO", "temperature", "glucose", "lactate", "VCD", "titer", "viability",
@@ -128,7 +128,8 @@ class FeatureEngineer:
         if not BATCH_ID_RE.match(batch_id):
             raise ValueError(
                 f"Invalid batch_id '{batch_id}'. "
-                r"Expected format: [A-Z]{3}-\d{4}-\d{3}"
+                "Expected format: uppercase start with dash-separated segments "
+                "(e.g. 'BIO-2024-001' or 'SYN-FAC-001-20260315-12345')"
             )
         if not isinstance(up_to_day, int) or not (1 <= up_to_day <= 14):
             raise ValueError(

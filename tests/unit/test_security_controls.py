@@ -5,9 +5,7 @@ Requirements: 12.1, 12.2, 12.5
 
 from __future__ import annotations
 
-import math
-from datetime import datetime, timezone
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pandas as pd
 import pytest
@@ -278,7 +276,7 @@ class TestSecurityLogger:
         mock_session = AsyncMock()
         sec_logger = SecurityLogger(mock_session)
 
-        entry = await sec_logger.log_request(
+        await sec_logger.log_request(
             user_id="analyst-42",
             ip_address="10.0.0.1",
             endpoint="/api/v1/predict/titer",

@@ -11,10 +11,11 @@ from __future__ import annotations
 import json
 import os
 import tempfile
-from datetime import datetime, timedelta, timezone
-from unittest.mock import AsyncMock, MagicMock, call
+from datetime import datetime
+from unittest.mock import AsyncMock, MagicMock
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from src.modules.bioprocess.models.model_monitor import (
@@ -96,9 +97,6 @@ def _production_features(
         {feat: float(rng.normal(shift, 1.0)) for feat in FEATURE_NAMES}
         for _ in range(n)
     ]
-
-
-import pandas as pd
 
 
 # ---------------------------------------------------------------------------

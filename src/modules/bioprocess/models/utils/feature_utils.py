@@ -86,7 +86,7 @@ def auc_trapezoidal(times: ArrayLike, values: ArrayLike) -> float:
     else:
         t = t.astype(np.float64)
 
-    return float(np.trapz(v, t))
+    return float(np.trapezoid(v, t))
 
 
 def coefficient_of_variation(values: ArrayLike) -> float:

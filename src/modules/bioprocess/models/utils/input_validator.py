@@ -15,7 +15,6 @@ import math
 from dataclasses import dataclass, field
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
 logger = logging.getLogger(__name__)
@@ -178,7 +177,6 @@ def load_training_stats_from_mlflow(
     Returns:
         Populated :class:`TrainingDistributionStats`.
     """
-    import tempfile, os
 
     local_path = mlflow_client.download_artifacts(run_id, artifact_name)
     with open(local_path, "r") as f:
