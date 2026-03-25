@@ -82,3 +82,4 @@ test_output.txt
 *.mcp
 .claude-flow/
 .swarm/
+.mcp.json
