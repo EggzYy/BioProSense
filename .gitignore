@@ -81,3 +81,4 @@ TASKS.md
 test_output.txt
 *.mcp
 .claude-flow/
+.swarm/
