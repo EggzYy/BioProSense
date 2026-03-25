@@ -171,7 +171,7 @@ pydantic_core==2.41.5
 Pygments==2.19.2
 pygtrie==2.5.0
 PyJWT==2.11.0
-pyOpenSSL==25.3.0
+pyOpenSSL==26.0.0
 pyparsing==3.3.2
 pyproject_hooks==1.2.0
 pytest==9.0.2
