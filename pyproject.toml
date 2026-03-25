@@ -3,7 +3,7 @@ name = "BioProSense"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.12, <3.14"
 dependencies = [
     "entrypoints>=0.4",
     "querystring-parser>=1.2.4",
@@ -23,7 +23,7 @@ dev = [
     "a2wsgi>=1.10.10",
     "aiofiles>=25.1.0",
     "aiosmtplib>=5.1.0",
-    "aiosqlite>=0.22.1",
+    "aiosqlite>=0.21.0,<0.22.0",
     "alembic>=1.18.4",
     "amqp>=5.3.1",
     "annotated-doc>=0.0.4",
@@ -46,7 +46,6 @@ dev = [
     "bcrypt>=5.0.0",
     "beautifulsoup4>=4.14.3",
     "billiard>=4.2.4",
-    "bioprosense",
     "blinker>=1.9.0",
     "bs4>=0.0.2",
     "build>=1.4.0",
